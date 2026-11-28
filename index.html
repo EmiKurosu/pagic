@@ -313,7 +313,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v543</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v545</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2297,9 +2297,10 @@
     }
     a = 1 - u; b = 1 - t; var w = [a * b, u * b, a * t, u * t], dx = 0, dy = 0; for (var i = 0; i < 4; i++) { dx += K[2 * i] * w[i]; dy += K[2 * i + 1] * w[i]; } return [dx, dy];
   }
+  function xsIp(N, y, hh) { var m = N && N.length; if (!m) return 0; if (y <= N[0][0]) return N[0][1] * Math.max(0, Math.min(1, (y + hh) / ((N[0][0] + hh) || 1))); if (y >= N[m - 1][0]) return N[m - 1][1] * Math.max(0, Math.min(1, (hh - y) / ((hh - N[m - 1][0]) || 1))); for (var k = 1; k < m; k++) if (y < N[k][0]) return N[k - 1][1] + (N[k][1] - N[k - 1][1]) * (y - N[k - 1][0]) / (N[k][0] - N[k - 1][0]); return N[m - 1][1]; }
   function xsH(v, rx, ry) {      /* the left and right ends of the staves are straightened: a sideways shift that is largest at the paper edge and fades away towards the middle; along the edge it follows the nodes (one per staff) and fades to nothing at the page corners */
     var q = v.wz && v.wz.xs; if (!q) return 0; var bw = v.cw || 1, hh = (v.wz.ch || 1) / 2, u = rx / bw + 0.5, l = Math.max(0, Math.min(1, 1 - u / 0.4)), r = Math.max(0, Math.min(1, 1 - (1 - u) / 0.4)), o = 0;
-    function ip(N, y) { var m = N && N.length; if (!m) return 0; if (y <= N[0][0]) return N[0][1] * Math.max(0, Math.min(1, (y + hh) / ((N[0][0] + hh) || 1))); if (y >= N[m - 1][0]) return N[m - 1][1] * Math.max(0, Math.min(1, (hh - y) / ((hh - N[m - 1][0]) || 1))); for (var k = 1; k < m; k++) if (y < N[k][0]) return N[k - 1][1] + (N[k][1] - N[k - 1][1]) * (y - N[k - 1][0]) / (N[k][0] - N[k - 1][0]); return N[m - 1][1]; }
+    var ip = function (N, y) { return xsIp(N, y, hh); };
     if (l > 0) o += ip(q.L, ry) * l * l * (0.5 + 0.5 * l); if (r > 0) o += ip(q.R, ry) * r * r * (0.5 + 0.5 * r); return o; }
   function xsUndo(v, xp, yp) { if (!(v.wz && v.wz.xs)) return xp; var x0 = xp; for (var it = 0; it < 8; it++) xp = x0 - xsH(v, xp, yp); return xp; }
   function wkInv(v, xp, yp) { var x0 = xp, y0 = yp; for (var it = 0; it < 12; it++) { var dk = wkD(v, xp, yp); xp = x0 - dk[0]; yp = y0 - dk[1]; } return [xp, yp]; }
@@ -2359,7 +2360,7 @@
     var f = v.frame, u = d; g.save();
     g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.rect(f[0], f[1], f[2] - f[0], f[3] - f[1]); g.fill('evenodd');
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1 * u; g.beginPath();
-    var n = geoDial ? 8 : 3; for (var k = 1; k < n; k++) { var x = f[0] + (f[2] - f[0]) * k / n, y = f[1] + (f[3] - f[1]) * k / n; g.moveTo(x, f[1]); g.lineTo(x, f[3]); g.moveTo(f[0], y); g.lineTo(f[2], y); } g.stroke();
+    var n = gmode === 5 ? 12 : geoDial ? 8 : 3; if (gmode === 5) g.strokeStyle = 'rgba(0,170,255,.7)'; for (var k = 1; k < n; k++) { var x = f[0] + (f[2] - f[0]) * k / n, y = f[1] + (f[3] - f[1]) * k / n; g.moveTo(x, f[1]); g.lineTo(x, f[3]); g.moveTo(f[0], y); g.lineTo(f[2], y); } g.stroke();
     g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.strokeRect(f[0], f[1], f[2] - f[0], f[3] - f[1]);
     g.lineWidth = 5 * u; g.lineCap = 'square'; var L = 22 * u; g.beginPath();
     g.moveTo(f[0], f[1] + L); g.lineTo(f[0], f[1]); g.lineTo(f[0] + L, f[1]); g.moveTo(f[2] - L, f[1]); g.lineTo(f[2], f[1]); g.lineTo(f[2], f[1] + L);
@@ -5619,7 +5620,7 @@
     for (x = 0; x < W; x++) { var sm = 0; for (k = 0; k < 5; k++) { vals[k] = L[k][x] - (k - 2) * sp; var yy = Math.round(L[k][x]); sm += yy >= 0 && yy < H ? R[yy * W + x] : 0; } vals.sort(function (a, b) { return a - b; }); cen[x] = vals[2]; sup[x] = sm / 5; }
     return { c: cen, sup: sup };
   }
-  function wavFind(p, wprev) {      // finds the staves of the page and, for each strip of the page, where the five lines of every staff lie; returns the shifts that make them straight (or {err})
+  function wavFind(p, wprev, refine) {      // finds the staves of the page and, for each strip of the page, where the five lines of every staff lie; returns the shifts that make them straight (or {err})
     var reg0 = pageRegion(p), im = reg0 && paSrc(reg0.img, p, true); if (!reg0 || !im) return { err: 'ページが読み込まれていません' };
     var gp = geo[p] || GZ, w0 = reg0.x1 - reg0.x0, h0 = reg0.y1 - reg0.y0, odd = (gp.q || 0) % 2 !== 0, bw = odd ? h0 : w0, bh = odd ? w0 : h0, pcx = (reg0.x0 + reg0.x1) / 2, pcy = (reg0.y0 + reg0.y1) / 2, th = ((gp.q || 0) * 90 + (gp.f || 0)) * Math.PI / 180;
     var sc = Math.min(1, 1500 / bw), W = Math.round(bw * sc), H = Math.round(bh * sc), cv = document.createElement('canvas'), vzA = null; cv.width = W; cv.height = H;
@@ -5627,7 +5628,7 @@
     if (wprev || gp.c || gp.d || gp.cs || gp.ds || gp.cx || gp.dx || gp.k || gp.xs || gp.h || gp.v) {      /* the staves are looked for on the picture as it is after the left / right edge curl was set (the wave correction comes after it) */
       g.setTransform(1, 0, 0, 1, 0, 0);
       var vz = { s: sc, ox: W / 2 - (pcx - reg0.x0) * sc, oy: H / 2 - (pcy - reg0.y0) * sc, reg: reg0, cs: Math.cos(th), sn: Math.sin(th), pcx: pcx, pcy: pcy, ka: (gp.h || 0) / 100 * 0.35 / (bw / 2), kb: (gp.v || 0) / 100 * 0.35 / (bh / 2), cw: bw, ww: wprev ? wwPrepOf(wprev) : null,
-        wz: (function () { var z = wzOf(gp, bw, bh); if (z) z.xs = null; return z; })() };
+        wz: (function () { var z = wzOf(gp, bw, bh); if (z) z.xs = refine ? (gp.xs || null) : null; return z; })() };
       vzA = vz; meshDraw(g, im, reg0, vz, 28);
     } else g.drawImage(im, reg0.x0, reg0.y0, w0, h0, reg0.x0, reg0.y0, w0, h0);
     var d = g.getImageData(0, 0, W, H).data, gray = new Uint8Array(W * H), hist = new Uint32Array(256), i, k, s, y, x;
@@ -5751,11 +5752,16 @@
       if (XA && XA.length === keep.length && keep.length >= 3 && vzA) {
         var KP = gp.k || [0, 0, 0, 0, 0, 0, 0, 0], zz = vzA.wz || { c: 0, d: 0, ec: 0, ed: 0, hc: 0, hd: 0 };
         var SP = psOf(gp, bw, bh), cor = function (i) { return [SP[2 * i] + KP[2 * i] * bw, SP[2 * i + 1] + KP[2 * i + 1] * bh]; };
-        var barCands = function (x0, yc, isL) {      /* the thin dark columns near the end of a staff that are dark over the whole height of the staff (bar lines; also a brace or a stem can do this): their edge nearest to the paper's edge */
-          var y0 = Math.round(yc - 2 * sp), y1 = Math.round(yc + 2 * sp), need = 0.8 * (y1 - y0 + 1), lo = Math.max(0, Math.round(x0 - 0.08 * W)), hi = Math.min(W - 1, Math.round(x0 + 0.08 * W)), x, y, out = [], st = -1;
-          if (y0 < 0 || y1 >= H) return [x0]; var cnt = function (xx) { var n = 0; for (y = y0; y <= y1; y++) if (dark[y * W + xx]) n++; return n; };
+        var sysOf = function (q) {      /* the staves that belong to one system (a grand staff: two staves close together): the range of rows from the top line of the first to the bottom line of the last */
+          var a = q, b = q; while (a > 0 && T[a] - T[a - 1] < 14 * sp) a--; while (b < keep.length - 1 && T[b + 1] - T[b] < 14 * sp) b++; return [Math.round(T[a] - 2 * sp), Math.round(T[b] + 2 * sp)]; };
+        var barRange = function (x0, y0, y1, frac, isL) {      /* the thin dark columns near the end of the staves that are dark over (nearly) the whole range: bar lines. Returns the edge nearest to the paper's edge */
+          var need = frac * (y1 - y0 + 1), lo = Math.max(0, Math.round(x0 - 0.08 * W)), hi = Math.min(W - 1, Math.round(x0 + 0.08 * W)), x, y, out = [], st = -1; if (y0 < 0 || y1 >= H) return out;
+          var cnt = function (xx) { var n = 0; for (y = y0; y <= y1; y++) if (dark[y * W + xx]) n++; return n; };
           for (x = lo; x <= hi + 1; x++) { var on = x <= hi && cnt(x) >= need; if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st <= 9) out.push(isL ? st : x - 1); st = -1; } }
-          return out.length ? out : [x0]; };
+          return out; };
+        var barCands = function (x0, q, isL) {      /* first the bar line through the whole system; when a score draws the bar line of every staff apart, the bar line of the staff itself */
+          var r = sysOf(q), o = barRange(x0, r[0], r[1], 0.9, isL); if (o.length) return o;
+          o = barRange(x0, Math.round(T[q] - 2 * sp), Math.round(T[q] + 2 * sp), 0.8, isL); return o.length ? o : [x0]; };
         var quad = function (P, wt) {      /* weighted least squares of x = a + b y + c y^2 (y in units of the page height) */
           var A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [0, 0, 0], i, j, k, r;
           P.forEach(function (p, n) { var y = p.y / bh, v = [1, y, y * y], w = wt[n]; for (i = 0; i < 3; i++) { B[i] += w * v[i] * p.x; for (j = 0; j < 3; j++) A[i][j] += w * v[i] * v[j]; } });
@@ -5765,7 +5771,7 @@
         var side = function (XE, c0, c1, isL) {
           var P0 = cor(c0), P1 = cor(c1), cs = [];
           for (var q = 0; q < keep.length; q++) { if (XE[q] < 0) continue; var Y = keep[q][isL ? 0 : NS - 1], lst = [];
-            barCands(XE[q], T[q], isL).forEach(function (X) { var xp = (X - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; lst.push({ x: xp / den, y: yp / den }); });
+            barCands(XE[q], q, isL).forEach(function (X) { var xp = (X - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; lst.push({ x: xp / den, y: yp / den }); });
             if (lst.length) cs.push(lst); }
           if (cs.length < 3) return null;
           var ch = cs.map(function (l) { return isL ? l[0] : l[l.length - 1]; }), it, n, fit, tol = 1.2 * sp / sc;      /* the bar lines lie on one smooth curve: every staff takes the candidate that fits it best (a brace or stem is dropped) */
@@ -5776,7 +5782,7 @@
           ch.forEach(function (p) { if (Math.abs(p.x - fit(p.y)) > 2 * tol) return; var u = p.x / bw + 0.5, l = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = l * l * (0.5 + 0.5 * l); if (fv < 0.3) return; pts.push({ x: p.x, y: p.y, f: fv }); });
           if (pts.length < 3) return null; (window.__bars = window.__bars || {})[isL ? 'L' : 'R'] = pts.map(function (a) { return [Math.round(a.y), Math.round(a.x * 10) / 10]; });
           var m = (P1[0] - P0[0]) / (P1[1] - P0[1] || 1), ln = function (y) { return P0[0] + m * (y - P0[1]); }, rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = sr[sr.length >> 1], N = [];
-          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.08 * bw) continue; N.push([pts[j].y, Math.max(-0.08 * bw, Math.min(0.08 * bw, -dv / pts[j].f))]); }
+          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.08 * bw) continue; N.push([pts[j].y, Math.max(-0.08 * bw, Math.min(0.08 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
           N.sort(function (a, b) { return a[0] - b[0]; }); N = N.map(function (a) { return [Math.round(a[0] * 10) / 10, Math.round(a[1] * 10) / 10]; }); return N.length >= 2 ? N : null;
         };
         var NL = side(XA, 0, 2, true), NR = side(XB, 1, 3, false); if (NL || NR) xsNew = { L: NL || [], R: NR || [] };
@@ -5787,6 +5793,7 @@
     var xs = [], rnd = function (v) { return Math.round(v * 10) / 10; };
     for (s = 0; s < NS; s++) xs.push(rnd(((s + 0.5) * sw - W / 2) / sc));
     var out = { x: xs, Y: keep.map(function (fl) { return fl.map(function (v) { return rnd((v - H / 2) / sc); }); }), T: T.map(function (v) { return rnd((v - H / 2) / sc); }), h: rnd(2.6 * sp / sc) };
+    if (!refine && xsNew) { try { wavFind(p, out, true); } catch (eR) {} }      /* (a second look at the picture with the straightening in place: what is left of the bend is taken out too) */
     return { w: out, staves: keep.length, move: maxMove / sp, sp: sp / sc };
   }
   (function () { var dp = drawPage; drawPage = function (a, b) { var t = performance.now(); try { return dp(a, b); } finally { phNote('drawPage', performance.now() - t); } }; var pr = previewRect; previewRect = function (l) { var t = performance.now(); try { return pr(l); } finally { phNote('previewRect', performance.now() - t); } }; var ib = inkBuild; inkBuild = function () { return ib.apply(null, arguments); }; })();
