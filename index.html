@@ -314,7 +314,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v562</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v563</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5796,7 +5796,7 @@
           var ln = function () { return 0; }, pinL = null;
           if (gp.k) { try { var Sp = psOf(gp, bw, bh), Kp = gp.k, kaP = (gp.h || 0) / 100 * 0.35 / (bw / 2), kbP = (gp.v || 0) / 100 * 0.35 / (bh / 2), pq = [c0, c1].map(function (ic) { var fx0 = Sp[2 * ic] + Kp[2 * ic] * bw, fy0 = Sp[2 * ic + 1] + Kp[2 * ic + 1] * bh, dn0 = 1 + kaP * fx0 + kbP * fy0; return { x: fx0 / dn0, y: fy0 / dn0 }; }); pinL = pq; ln = function (y) { return pq[0].x + (y - pq[0].y) * (pq[1].x - pq[0].x) / ((pq[1].y - pq[0].y) || 1); }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight along the line through the two corner points (the corner points are then a straight edge too) */
           var rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = pinL ? 0 : sr[sr.length >> 1], N = [];
-          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.08 * bw) continue; N.push([pts[j].y, Math.max(-0.08 * bw, Math.min(0.08 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
+          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.22 * bw) continue; N.push([pts[j].y, Math.max(-0.22 * bw, Math.min(0.22 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
           N.sort(function (a, b) { return a[0] - b[0]; }); if (N.length < 3) return null;
           var dg = N.length >= 6 ? 3 : 2, mA = N[0][0], mB = N[N.length - 1][0], tl = 1.2 * sp / sc, wq = N.map(function () { return 1; }), co = null, pf = function (y) { var u = (y - mA) / ((mB - mA) || 1), r = 0; for (var e = dg; e >= 0; e--) r = r * u + co[e]; return r; };
           for (var rr = 0; rr < 6; rr++) {      /* the bend of the paper edge is smooth: a low-order curve is fitted through the measured places (a few wrong places do not count much), so that the edge cannot wobble from one staff to the next */
@@ -5807,7 +5807,7 @@
             co = new Array(dg + 1).fill(0); for (i2 = dg; i2 >= 0; i2--) { var sv = BB[i2]; for (j2 = i2 + 1; j2 <= dg; j2++) sv -= AA[i2][j2] * co[j2]; co[i2] = sv / AA[i2][i2]; }
             wq = N.map(function (p) { var e = (p[1] - pf(p[0])) / tl; return 1 / (1 + e * e * e * e); });
           }
-          var NN = [], cl8 = function (v) { return Math.round(Math.max(-0.08 * bw, Math.min(0.08 * bw, v)) * 10) / 10; };
+          var NN = [], cl8 = function (v) { return Math.round(Math.max(-0.22 * bw, Math.min(0.22 * bw, v)) * 10) / 10; };
           if (pinL) { N.forEach(function (p) { var e = p[1] - pf(p[0]); NN.push([Math.round(p[0] * 10) / 10, cl8(Math.abs(e) < 0.6 * sp / sc ? p[1] : pf(p[0]))]); }); if (NN.length >= 3) return NN; NN = []; }      /* (with the corner points set, every staff end is pulled onto the straight line by its own amount, so that the edge is straight from the top staff to the bottom one; a place that lies far from the smooth curve is taken from the curve) */
           for (var kk = 0; kk <= 8; kk++) { var yy = mA + (mB - mA) * kk / 8; NN.push([Math.round(yy * 10) / 10, cl8(pf(yy))]); } return NN;
         };
@@ -5848,8 +5848,8 @@
             var cn = cenK && cenK[q]; if (!cn) continue; var good = new Uint8Array(W), cs = new Int32Array(W + 1);
             for (x = 0; x < W; x++) { var yc = cn[x], n5 = 0; for (k = -2; k <= 2; k++) { var r0 = Math.round(yc + k * sp), on = 0; for (var dy = -tl; dy <= tl; dy++) if (rg(r0 + dy, x)) { on = 1; break; } n5 += on; } good[x] = n5 >= 4 ? 1 : 0; cs[x + 1] = cs[x] + good[x]; }
             var ex = -1;
-            if (isL) { for (x = Math.round(0.04 * W); x < Math.round(0.45 * W); x++) if (good[x] && cs[Math.min(W, x + win)] - cs[x] >= 0.7 * win) { ex = x; break; } }
-            else { for (x = Math.round(0.97 * W); x > Math.round(0.55 * W); x--) if (good[x] && cs[x + 1] - cs[Math.max(0, x + 1 - win)] >= 0.7 * win) { ex = x; break; } }
+            if (isL) { for (x = Math.round(0.006 * W); x < Math.round(0.45 * W); x++) if (good[x] && cs[Math.min(W, x + win)] - cs[x] >= 0.7 * win) { ex = x; break; } }
+            else { for (x = Math.round(0.994 * W); x > Math.round(0.55 * W); x--) if (good[x] && cs[x + 1] - cs[Math.max(0, x + 1 - win)] >= 0.7 * win) { ex = x; break; } }
             if (ex < 0) continue; var Y = cn[ex], xp = (ex - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; xp /= den; yp /= den;
             var u = xp / bw + 0.5, lq = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = lq * lq * (0.5 + 0.5 * lq); if (fv < 0.3) continue; pts.push({ x: xp, y: yp, f: fv });
           }
@@ -5869,7 +5869,7 @@
     var xs = [], rnd = function (v) { return Math.round(v * 10) / 10; };
     for (s = 0; s < NS; s++) xs.push(rnd(((s + 0.5) * sw - W / 2) / sc));
     var out = { x: xs, Y: keep.map(function (fl) { return fl.map(function (v) { return rnd((v - H / 2) / sc); }); }), T: T.map(function (v) { return rnd((v - H / 2) / sc); }), h: rnd(2.6 * sp / sc) };
-    if (!refine && xsNew) { try { wavFind(p, out, true); } catch (eR) {} }      /* (a second look at the picture with the straightening in place: what is left of the bend is taken out too) */
+    if (!refine && xsNew) { try { for (var rf = 0; rf < 4; rf++) wavFind(p, out, true); } catch (eR) {} }      /* (a second look at the picture with the straightening in place: what is left of the bend is taken out too) */
     return { w: out, staves: keep.length, move: maxMove / sp, sp: sp / sc };
   }
   (function () { var dp = drawPage; drawPage = function (a, b) { var t = performance.now(); try { return dp(a, b); } finally { phNote('drawPage', performance.now() - t); } }; var pr = previewRect; previewRect = function (l) { var t = performance.now(); try { return pr(l); } finally { phNote('previewRect', performance.now() - t); } }; var ib = inkBuild; inkBuild = function () { return ib.apply(null, arguments); }; })();
