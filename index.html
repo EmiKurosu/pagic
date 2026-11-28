@@ -2268,7 +2268,7 @@
       for (i = 0; i < n; i++) {
         var K = [], D = [], pe = -1e18, pd = 0;
         for (k = 0; k < ns; k++) {
-          var a = w.Y[k][i] - w.h, b = w.Y[k][i] + w.h, d = w.T[k] - w.Y[k][i];
+          var a = w.Y[k][i] - w.h, b = w.Y[k][i] + w.h, d = Math.max(-1.5 * w.h, Math.min(1.5 * w.h, w.T[k] - w.Y[k][i]));
           if (a <= pe) a = pe + 0.5; if (b <= a) b = a + 0.5;
           if (k && a + d <= K[K.length - 1] + D[D.length - 1]) d = K[K.length - 1] + D[D.length - 1] - a + 0.5;      // the staves keep their order
           K.push(a, b); D.push(d, d); pe = b;
@@ -5742,14 +5742,22 @@
         }
       }
     } catch (eMod) {}
+    try {      /* a staff that is cut by the edge of the picture, or whose trace jumps far from its own place, would smear the picture: it is left out */
+      var okQ = []; keep.forEach(function (fl, q) { var mv = 0; for (var s9 = 0; s9 < NS; s9++) mv = Math.max(mv, Math.abs(fl[s9] - T[q])); if (mv <= 3 * sp && T[q] >= 3 * sp && T[q] <= H - 3 * sp) okQ.push(q); });
+      if (okQ.length && okQ.length < keep.length) { keep = okQ.map(function (q) { return keep[q]; }); T = okQ.map(function (q) { return T[q]; }); if (XA) { XA = okQ.map(function (q) { return XA[q]; }); XB = okQ.map(function (q) { return XB[q]; }); } }
+    } catch (eOk) {}
     var xsNew = null;
     try {      /* the left and right ends of the staves are put on a straight line (parallel to the line between the two corner points of that side) */
       if (XA && XA.length === keep.length && keep.length >= 3 && vzA) {
         var KP = gp.k || [0, 0, 0, 0, 0, 0, 0, 0], zz = vzA.wz || { c: 0, d: 0, ec: 0, ed: 0, hc: 0, hd: 0 };
         var SP = psOf(gp, bw, bh), cor = function (i) { return [SP[2 * i] + KP[2 * i] * bw, SP[2 * i + 1] + KP[2 * i + 1] * bh]; };
+        var barX = function (x0, yc, isL) {      /* the bar line at the end of a staff: the first (left) or last (right) column near the end where the whole height of the staff is dark */
+          var y0 = Math.round(yc - 2 * sp), y1 = Math.round(yc + 2 * sp), need = 0.8 * (y1 - y0 + 1), lo = Math.max(0, Math.round(x0 - 0.04 * W)), hi = Math.min(W - 1, Math.round(x0 + 0.04 * W)), x, y, c;
+          if (y0 < 0 || y1 >= H) return x0; var cnt = function (xx) { var n = 0; for (y = y0; y <= y1; y++) if (dark[y * W + xx]) n++; return n; };
+          if (isL) { for (x = lo; x <= hi; x++) if (cnt(x) >= need) return x; } else { for (x = hi; x >= lo; x--) if (cnt(x) >= need) return x; } return x0; };
         var side = function (XE, c0, c1, isL) {
           var P0 = cor(c0), P1 = cor(c1), pts = [];
-          for (var q = 0; q < keep.length; q++) { if (XE[q] < 0) continue; var X = XE[q], Y = keep[q][isL ? 0 : NS - 1];
+          for (var q = 0; q < keep.length; q++) { if (XE[q] < 0) continue; var X = barX(XE[q], T[q], isL), Y = keep[q][isL ? 0 : NS - 1];
             var xp = (X - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; xp /= den; yp /= den;
             var u = xp / bw + 0.5, l = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = l * l * (0.5 + 0.5 * l); if (fv < 0.3) continue; pts.push({ x: xp, y: yp, f: fv }); }
           if (pts.length < 3) return null;
