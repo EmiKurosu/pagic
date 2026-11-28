@@ -313,7 +313,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v547</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v548</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5786,7 +5786,7 @@
           fit = quad(gk.map(function (k, n) { return rep(n); }), gk.map(function () { return 1; })); var pts = [];
           gk.forEach(function (k, n) { grp[k].forEach(function (l) { var p = l[Math.min(idx[n], l.length - 1)]; if (Math.abs(p.x - fit(p.y)) > 2 * tol) return; var u = p.x / bw + 0.5, lq = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = lq * lq * (0.5 + 0.5 * lq); if (fv < 0.3) return; pts.push({ x: p.x, y: p.y, f: fv }); }); });
           if (pts.length < 3) return null; (window.__bars = window.__bars || {})[isL ? 'L' : 'R'] = pts.map(function (a) { return [Math.round(a.y), Math.round(a.x * 10) / 10]; });
-          var m = (P1[0] - P0[0]) / (P1[1] - P0[1] || 1), ln = function (y) { return P0[0] + m * (y - P0[1]); }, rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = sr[sr.length >> 1], N = [];
+          var ln = function () { return 0; }, rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = sr[sr.length >> 1], N = [];
           for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.08 * bw) continue; N.push([pts[j].y, Math.max(-0.08 * bw, Math.min(0.08 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
           N.sort(function (a, b) { return a[0] - b[0]; }); if (N.length < 3) return null;
           var dg = N.length >= 6 ? 3 : 2, mA = N[0][0], mB = N[N.length - 1][0], tl = 1.2 * sp / sc, wq = N.map(function () { return 1; }), co = null, pf = function (y) { var u = (y - mA) / ((mB - mA) || 1), r = 0; for (var e = dg; e >= 0; e--) r = r * u + co[e]; return r; };
