@@ -313,7 +313,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v549</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v550</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2295,7 +2295,8 @@
       j11 = (S[2] - S[0]) * b + (S[6] - S[4]) * t; j21 = (S[3] - S[1]) * b + (S[7] - S[5]) * t; j12 = (S[4] - S[0]) * a + (S[6] - S[2]) * u; j22 = (S[5] - S[1]) * a + (S[7] - S[3]) * u; det = j11 * j22 - j12 * j21; if (!det) break;
       u -= (fx * j22 - fy * j12) / det; t -= (fy * j11 - fx * j21) / det; u = Math.max(-0.6, Math.min(1.6, u)); t = Math.max(-0.6, Math.min(1.6, t));
     }
-    a = 1 - u; b = 1 - t; var w = [a * b, u * b, a * t, u * t], dx = 0, dy = 0; for (var i = 0; i < 4; i++) { dx += K[2 * i] * w[i]; dy += K[2 * i + 1] * w[i]; } return [dx, dy];
+    a = 1 - u; b = 1 - t; var w = [a * b, u * b, a * t, u * t], dx = 0, dy = 0, sa = Math.max(0, Math.min(1, 1 - 3 * u)), su = Math.max(0, Math.min(1, 3 * u - 2)), ha = sa * sa, hu = su * su, wx = [ha * b, hu * b, ha * t, hu * t];      /* (sideways the pull is strongest at the left and right edge and is nothing from the third of the width on; up and down it stays even, so that the top and bottom edges stay straight lines) */
+    for (var i = 0; i < 4; i++) { dx += K[2 * i] * wx[i]; dy += K[2 * i + 1] * w[i]; } return [dx, dy];
   }
   function xsIp(N, y, hh) { var m = N && N.length; if (!m) return 0; if (y <= N[0][0]) return N[0][1] * Math.max(0, Math.min(1, (y + hh) / ((N[0][0] + hh) || 1))); if (y >= N[m - 1][0]) return N[m - 1][1] * Math.max(0, Math.min(1, (hh - y) / ((hh - N[m - 1][0]) || 1))); for (var k = 1; k < m; k++) if (y < N[k][0]) return N[k - 1][1] + (N[k][1] - N[k - 1][1]) * (y - N[k - 1][0]) / (N[k][0] - N[k - 1][0]); return N[m - 1][1]; }
   function xsH(v, rx, ry) {      /* the left and right ends of the staves are straightened: a sideways shift that is largest at the paper edge and fades away towards the middle; along the edge it follows the nodes (one per staff) and fades to nothing at the page corners */
@@ -5676,7 +5677,7 @@
     tracks.forEach(function (t) { var ms2 = []; for (var q = 0; q < NS; q++) if (t.Y[q] !== null) ms2.push(t.Y[q]); ms2.sort(function (a, b) { return a - b; }); t.med = ms2.length ? ms2[Math.floor(ms2.length / 2)] : 1e9; });
     tracks.sort(function (a, b) { return a.med - b.med; });
     for (var mi2 = tracks.length - 2; mi2 >= 0; mi2--) { var ta = tracks[mi2], tb = tracks[mi2 + 1]; if (Math.abs(ta.med - tb.med) < 2.5 * sp) { var cn = 0, dsum = 0; for (var q2 = 0; q2 < NS; q2++) if (ta.Y[q2] !== null && tb.Y[q2] !== null) { cn++; dsum += Math.abs(ta.Y[q2] - tb.Y[q2]); } if (cn === 0 || dsum / cn < 0.5 * sp) { for (q2 = 0; q2 < NS; q2++) if (ta.Y[q2] === null && tb.Y[q2] !== null) ta.Y[q2] = tb.Y[q2]; tracks.splice(mi2 + 1, 1); } } }      // the same staff found twice
-    var ref = 0, tol = 0, XA = null, XB = null;
+    var ref = 0, tol = 0, XA = null, XB = null, cenK = null;
     var T = [], keep = [], order = tracks.filter(function (t) { var c = 0; for (var q = 0; q < NS; q++) if (t.Y[q] !== null) c++; return c >= 5; });
     order.forEach(function (t) { var ms = []; for (var q = 0; q < NS; q++) if (t.Y[q] !== null) ms.push(t.Y[q]); ms.sort(function (a, b) { return a - b; }); t.med = ms[Math.floor(ms.length / 2)]; });
     order.sort(function (a, b) { return a.med - b.med; });
@@ -5692,7 +5693,7 @@
     });
     if (!keep.length) return { err: '五線が見つかりませんでした' };
     try {      // every staff is traced again over its whole width (the strip by strip search above only gives a first guess)
-      var Rr = wavRidge(gray, W, H), keepB = [], TB = [], supB = [], xaB = [], xbB = [];
+      var Rr = wavRidge(gray, W, H), keepB = [], TB = [], supB = [], xaB = [], xbB = [], cenB = [];
       keep.forEach(function (fl, q) {
         var yinit = new Float32Array(W), xx, u, s0, f0;
         for (xx = 0; xx < W; xx++) { u = (xx - sw / 2) / sw; s0 = Math.max(0, Math.min(NS - 2, Math.floor(u))); f0 = Math.max(0, Math.min(1, u - s0)); yinit[xx] = fl[s0] * (1 - f0) + fl[s0 + 1] * f0; }
@@ -5700,15 +5701,15 @@
         var sm = new Float32Array(W), run = 0, xi; for (xi = 0; xi < W; xi++) { run += sup[xi]; if (xi >= 41) run -= sup[xi - 41]; sm[xi] = run / Math.min(xi + 1, 41); }
         var srt = Array.prototype.slice.call(sm).sort(function (a2, b2) { return a2 - b2; }), thr2 = 0.3 * srt[Math.floor(W * 0.8)], xa = -1, xb = -1, bestA = -1, bestB = -1, st = -1;
         for (xi = 0; xi <= W; xi++) { var on = xi < W && sm[xi] >= thr2; if (on && st < 0) st = xi; if (!on && st >= 0) { if (bestA < 0 || xi - st > bestB - bestA) { bestA = st; bestB = xi - 1; } st = -1; } }
-        if (bestA < 0 || bestB - bestA < 0.4 * W) { keepB.push(fl); TB.push(T[q]); supB.push(0); xaB.push(-1); xbB.push(-1); return; }
+        if (bestA < 0 || bestB - bestA < 0.4 * W) { keepB.push(fl); TB.push(T[q]); supB.push(0); xaB.push(-1); xbB.push(-1); cenB.push(null); return; }
         xa = bestA; xb = bestB; for (xi = 0; xi < xa; xi++) cen[xi] = cen[xa]; for (xi = xb + 1; xi < W; xi++) cen[xi] = cen[xb];
         var f2 = new Array(NS), tm = []; for (s = 0; s < NS; s++) { var xc = Math.round((s + 0.5) * sw), ss = 0, cn = 0; for (xi = Math.max(0, xc - 2); xi <= Math.min(W - 1, xc + 2); xi++) { ss += cen[xi]; cn++; } f2[s] = ss / cn; }
         for (xi = xa; xi <= xb; xi++) tm.push(cen[xi]); tm.sort(function (a2, b2) { return a2 - b2; });
-        keepB.push(f2); xaB.push(xa); xbB.push(xb); TB.push(tm[Math.floor(tm.length / 2)]); var ssum = 0; for (xi = xa; xi <= xb; xi++) ssum += sup[xi]; supB.push(ssum / (xb - xa + 1));
+        keepB.push(f2); xaB.push(xa); xbB.push(xb); cenB.push(cen); TB.push(tm[Math.floor(tm.length / 2)]); var ssum = 0; for (xi = xa; xi <= xb; xi++) ssum += sup[xi]; supB.push(ssum / (xb - xa + 1));
       });
       var idx = []; keepB.forEach(function (_, q) { idx.push(q); }); idx.sort(function (a2, b2) { return TB[a2] - TB[b2]; });
       var kept = []; idx.forEach(function (q) { var l = kept[kept.length - 1]; if (l !== undefined && Math.abs(TB[q] - TB[l]) < 3 * sp) { if (supB[q] > supB[l]) kept[kept.length - 1] = q; } else kept.push(q); });      // the same staff found twice: the one that fits better stays
-      keep = kept.map(function (q) { return keepB[q]; }); T = kept.map(function (q) { return TB[q]; }); XA = kept.map(function (q) { return xaB[q]; }); XB = kept.map(function (q) { return xbB[q]; });
+      keep = kept.map(function (q) { return keepB[q]; }); T = kept.map(function (q) { return TB[q]; }); XA = kept.map(function (q) { return xaB[q]; }); XB = kept.map(function (q) { return xbB[q]; }); cenK = kept.map(function (q) { return cenB[q]; });
     } catch (eDP) {}
     try {      /* the paper is one smooth sheet: how far a staff is moved is a smooth function of where it stands (up and down the page) at every place across. Every strip gets a robust cubic of that; the staves that disagree (a trace that followed the notes instead of the lines) are pulled to it, and what stays of a staff of its own is smoothed and kept small. */
       var nq = keep.length;
@@ -5750,8 +5751,8 @@
       }
     } catch (eMod) {}
     try {      /* a staff that is cut by the edge of the picture, or whose trace jumps far from its own place, would smear the picture: it is left out */
-      var okQ = []; keep.forEach(function (fl, q) { var mv = 0; for (var s9 = 0; s9 < NS; s9++) mv = Math.max(mv, Math.abs(fl[s9] - T[q])); if (mv <= 3 * sp && T[q] >= 3 * sp && T[q] <= H - 3 * sp) okQ.push(q); });
-      if (okQ.length && okQ.length < keep.length) { keep = okQ.map(function (q) { return keep[q]; }); T = okQ.map(function (q) { return T[q]; }); if (XA) { XA = okQ.map(function (q) { return XA[q]; }); XB = okQ.map(function (q) { return XB[q]; }); } }
+      var okQ = []; keep.forEach(function (fl, q) { var mv = 0; for (var s9 = 0; s9 < NS; s9++) mv = Math.max(mv, Math.abs(fl[s9] - T[q])); if (mv <= 6 * sp && T[q] >= 1.5 * sp && T[q] <= H - 1.5 * sp) okQ.push(q); });
+      if (okQ.length && okQ.length < keep.length) { keep = okQ.map(function (q) { return keep[q]; }); T = okQ.map(function (q) { return T[q]; }); if (XA) { XA = okQ.map(function (q) { return XA[q]; }); XB = okQ.map(function (q) { return XB[q]; }); } if (cenK) cenK = okQ.map(function (q) { return cenK[q]; }); }
     } catch (eOk) {}
     var xsNew = null;
     try {      /* the left and right ends of the staves are put on a straight line (parallel to the line between the two corner points of that side) */
@@ -5778,7 +5779,25 @@
           for (i = 0; i < 3; i++) A[i][i] += 1e-9 + (i === 2 ? 1e-4 : 0);
           for (i = 0; i < 3; i++) { var pv = i; for (k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[pv][i])) pv = k; r = A[i]; A[i] = A[pv]; A[pv] = r; r = B[i]; B[i] = B[pv]; B[pv] = r; for (k = i + 1; k < 3; k++) { var fc = A[k][i] / A[i][i]; for (j = i; j < 3; j++) A[k][j] -= fc * A[i][j]; B[k] -= fc * B[i]; } }
           var co = [0, 0, 0]; for (i = 2; i >= 0; i--) { var sv = B[i]; for (j = i + 1; j < 3; j++) sv -= A[i][j] * co[j]; co[i] = sv / A[i][i]; } return function (y) { y /= bh; return co[0] + co[1] * y + co[2] * y * y; }; };
-        var side = function (XE, c0, c1, isL) {
+        var nodesOf = function (pts, c0, c1, isL) {
+          if (pts.length < 3) return null; (window.__bars = window.__bars || {})[isL ? 'L' : 'R'] = pts.map(function (a) { return [Math.round(a.y), Math.round(a.x * 10) / 10]; });
+          var ln = function () { return 0; }, pinL = null;
+          if (gp.k) { try { var Sp = psOf(gp, bw, bh), Kp = gp.k, kaP = (gp.h || 0) / 100 * 0.35 / (bw / 2), kbP = (gp.v || 0) / 100 * 0.35 / (bh / 2), pq = [c0, c1].map(function (ic) { var fx0 = Sp[2 * ic] + Kp[2 * ic] * bw, fy0 = Sp[2 * ic + 1] + Kp[2 * ic + 1] * bh, dn0 = 1 + kaP * fx0 + kbP * fy0; return { x: fx0 / dn0, y: fy0 / dn0 }; }); pinL = pq; ln = function (y) { return pq[0].x + (y - pq[0].y) * (pq[1].x - pq[0].x) / ((pq[1].y - pq[0].y) || 1); }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight along the line through the two corner points (the corner points are then a straight edge too) */
+          var rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = pinL ? 0 : sr[sr.length >> 1], N = [];
+          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.08 * bw) continue; N.push([pts[j].y, Math.max(-0.08 * bw, Math.min(0.08 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
+          N.sort(function (a, b) { return a[0] - b[0]; }); if (N.length < 3) return null;
+          var dg = N.length >= 6 ? 3 : 2, mA = N[0][0], mB = N[N.length - 1][0], tl = 1.2 * sp / sc, wq = N.map(function () { return 1; }), co = null, pf = function (y) { var u = (y - mA) / ((mB - mA) || 1), r = 0; for (var e = dg; e >= 0; e--) r = r * u + co[e]; return r; };
+          for (var rr = 0; rr < 6; rr++) {      /* the bend of the paper edge is smooth: a low-order curve is fitted through the measured places (a few wrong places do not count much), so that the edge cannot wobble from one staff to the next */
+            var AA = [], BB = [], i2, j2, k2; for (i2 = 0; i2 <= dg; i2++) { AA.push(new Array(dg + 1).fill(0)); BB.push(0); }
+            N.forEach(function (p, n) { var u = (p[0] - mA) / ((mB - mA) || 1); for (i2 = 0; i2 <= dg; i2++) { BB[i2] += wq[n] * Math.pow(u, i2) * p[1]; for (j2 = 0; j2 <= dg; j2++) AA[i2][j2] += wq[n] * Math.pow(u, i2 + j2); } });
+            for (i2 = 0; i2 <= dg; i2++) AA[i2][i2] += 1e-6 + (i2 >= 2 ? 0.02 : 0);
+            for (i2 = 0; i2 <= dg; i2++) { var pv = i2; for (k2 = i2 + 1; k2 <= dg; k2++) if (Math.abs(AA[k2][i2]) > Math.abs(AA[pv][i2])) pv = k2; var tA = AA[i2]; AA[i2] = AA[pv]; AA[pv] = tA; var tB = BB[i2]; BB[i2] = BB[pv]; BB[pv] = tB; for (k2 = i2 + 1; k2 <= dg; k2++) { var fc = AA[k2][i2] / AA[i2][i2]; for (j2 = i2; j2 <= dg; j2++) AA[k2][j2] -= fc * AA[i2][j2]; BB[k2] -= fc * BB[i2]; } }
+            co = new Array(dg + 1).fill(0); for (i2 = dg; i2 >= 0; i2--) { var sv = BB[i2]; for (j2 = i2 + 1; j2 <= dg; j2++) sv -= AA[i2][j2] * co[j2]; co[i2] = sv / AA[i2][i2]; }
+            wq = N.map(function (p) { var e = (p[1] - pf(p[0])) / tl; return 1 / (1 + e * e * e * e); });
+          }
+          var NN = []; for (var kk = 0; kk <= 8; kk++) { var yy = mA + (mB - mA) * kk / 8; NN.push([Math.round(yy * 10) / 10, Math.round(Math.max(-0.08 * bw, Math.min(0.08 * bw, pf(yy))) * 10) / 10]); } return NN;
+        };
+        var sideOld = function (XE, c0, c1, isL) {
           var P0 = cor(c0), P1 = cor(c1), ents = [], grp = {}, gk = [];
           for (var q = 0; q < keep.length; q++) { if (XE[q] < 0) continue; var Y = keep[q][isL ? 0 : NS - 1], lst = [];
             barCands(XE, q, isL).forEach(function (X) { var xp = (X - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; lst.push({ x: xp / den, y: yp / den }); });
@@ -5807,6 +5826,26 @@
             wq = N.map(function (p) { var e = (p[1] - pf(p[0])) / tl; return 1 / (1 + e * e * e * e); });
           }
           var NN = []; for (var kk = 0; kk <= 8; kk++) { var yy = mA + (mB - mA) * kk / 8; NN.push([Math.round(yy * 10) / 10, Math.round(Math.max(-0.08 * bw, Math.min(0.08 * bw, pf(yy))) * 10) / 10]); } return NN;
+        };
+        var side = function (XE, c0, c1, isL) {      /* the ends of the five lines of every staff: where the lines start (left) or stop (right), found staff by staff along the traced line; all staves count, even those whose bar line cannot be seen */
+          var pts = [], q, x, k, win = Math.max(12, Math.round(4 * sp)), tl = Math.max(1, Math.round(0.16 * sp)), rdg = Math.max(14, 0.1 * paper);
+          var rg = function (yy, xx) { return yy >= 3 && yy < H - 3 && ((gray[(yy - 3) * W + xx] + gray[(yy + 3) * W + xx]) >> 1) - gray[yy * W + xx] > rdg; };
+          for (q = 0; q < keep.length; q++) {
+            var cn = cenK && cenK[q]; if (!cn) continue; var good = new Uint8Array(W), cs = new Int32Array(W + 1);
+            for (x = 0; x < W; x++) { var yc = cn[x], n5 = 0; for (k = -2; k <= 2; k++) { var r0 = Math.round(yc + k * sp), on = 0; for (var dy = -tl; dy <= tl; dy++) if (rg(r0 + dy, x)) { on = 1; break; } n5 += on; } good[x] = n5 >= 4 ? 1 : 0; cs[x + 1] = cs[x] + good[x]; }
+            var ex = -1;
+            if (isL) { for (x = Math.round(0.04 * W); x < Math.round(0.45 * W); x++) if (good[x] && cs[Math.min(W, x + win)] - cs[x] >= 0.7 * win) { ex = x; break; } }
+            else { for (x = Math.round(0.97 * W); x > Math.round(0.55 * W); x--) if (good[x] && cs[x + 1] - cs[Math.max(0, x + 1 - win)] >= 0.7 * win) { ex = x; break; } }
+            if (ex < 0) continue; var Y = cn[ex], xp = (ex - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; xp /= den; yp /= den;
+            var u = xp / bw + 0.5, lq = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = lq * lq * (0.5 + 0.5 * lq); if (fv < 0.3) continue; pts.push({ x: xp, y: yp, f: fv });
+          }
+          if (pts.length >= 4) {      /* a staff whose end was taken from a note or a brace lies far from the others: it is dropped */
+            var wt = pts.map(function () { return 1; }), fit, tol2 = 1.5 * sp / sc;
+            for (var it = 0; it < 6; it++) { fit = quad(pts, wt); wt = pts.map(function (p) { var e = (p.x - fit(p.y)) / tol2; return 1 / (1 + e * e * e * e); }); }
+            pts = pts.filter(function (p) { return Math.abs(p.x - fit(p.y)) <= 2.5 * tol2; });
+          }
+          if (pts.length < 4) return sideOld(XE, c0, c1, isL);
+          return nodesOf(pts, c0, c1, isL);
         };
         var NL = side(XA, 0, 2, true), NR = side(XB, 1, 3, false); if (NL || NR) xsNew = { L: NL || [], R: NR || [] };
       }
