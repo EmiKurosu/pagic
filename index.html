@@ -314,7 +314,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v560</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v562</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5807,7 +5807,9 @@
             co = new Array(dg + 1).fill(0); for (i2 = dg; i2 >= 0; i2--) { var sv = BB[i2]; for (j2 = i2 + 1; j2 <= dg; j2++) sv -= AA[i2][j2] * co[j2]; co[i2] = sv / AA[i2][i2]; }
             wq = N.map(function (p) { var e = (p[1] - pf(p[0])) / tl; return 1 / (1 + e * e * e * e); });
           }
-          var NN = []; for (var kk = 0; kk <= 8; kk++) { var yy = mA + (mB - mA) * kk / 8; NN.push([Math.round(yy * 10) / 10, Math.round(Math.max(-0.08 * bw, Math.min(0.08 * bw, pf(yy))) * 10) / 10]); } return NN;
+          var NN = [], cl8 = function (v) { return Math.round(Math.max(-0.08 * bw, Math.min(0.08 * bw, v)) * 10) / 10; };
+          if (pinL) { N.forEach(function (p) { var e = p[1] - pf(p[0]); NN.push([Math.round(p[0] * 10) / 10, cl8(Math.abs(e) < 0.6 * sp / sc ? p[1] : pf(p[0]))]); }); if (NN.length >= 3) return NN; NN = []; }      /* (with the corner points set, every staff end is pulled onto the straight line by its own amount, so that the edge is straight from the top staff to the bottom one; a place that lies far from the smooth curve is taken from the curve) */
+          for (var kk = 0; kk <= 8; kk++) { var yy = mA + (mB - mA) * kk / 8; NN.push([Math.round(yy * 10) / 10, cl8(pf(yy))]); } return NN;
         };
         var sideOld = function (XE, c0, c1, isL) {
           var P0 = cor(c0), P1 = cor(c1), ents = [], grp = {}, gk = [];
@@ -5906,7 +5908,8 @@
     function begin() {
       var ks = Object.keys(P), g = geo[shownPage] = geo[shownPage] || { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 };
       if (gmode === 5) {      /* the four corner points */
-        st = null; if (ks.length === 1 && view && view.pins) { var pp = P[ks[0]], bi = -1, bd = 70 * pp[2]; view.pins.forEach(function (q, ii) { var dd = Math.hypot(q[0] - pp[0], q[1] - pp[1]); if (dd < bd) { bd = dd; bi = ii; } });
+        st = null; if (ks.length === 1 && view && view.pins) { var pp = P[ks[0]], bi = -1, bd = 60 * pp[2]; var fr0 = view.frame, dcF = fr0 ? Math.min.apply(null, [[fr0[0], fr0[1]], [fr0[2], fr0[1]], [fr0[0], fr0[3]], [fr0[2], fr0[3]]].map(function (q) { return Math.hypot(q[0] - pp[0], q[1] - pp[1]); })) : 1e9; if (dcF < 44 * pp[2]) bd = Math.min(bd, dcF);      /* (a crop-frame corner lying nearer to the finger than any point gets the touch, so that trimming still works while the points are shown) */
+        view.pins.forEach(function (q, ii) { var dd = Math.hypot(q[0] - pp[0], q[1] - pp[1]); if (dd < bd) { bd = dd; bi = ii; } });
           if (bi >= 0) { if (!pinMode) { st = { mode: 'pin', place: true, i: bi }; if (g.k) { delete g.k; delete g.w; delete g.xs; geoSave(); drawPage(null, 0); } }
             else st = { mode: 'pin', i: bi, x: pp[0], y: pp[1], k0: (g.k || [0, 0, 0, 0, 0, 0, 0, 0]).slice(), w: g.w, xs: g.xs, dc0: cornD(view) }; if (pinMode) { delete g.w; delete g.xs; } } }
         if (st) return;
