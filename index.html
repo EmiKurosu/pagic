@@ -329,7 +329,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v570</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v571</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2301,6 +2301,10 @@
   function wwCol(P, i, ry) { var K = P.ka[i], D = P.kd[i], m = K.length, k; if (ry <= K[0]) return D[0]; if (ry >= K[m - 1]) return D[m - 1]; for (k = 1; k < m; k++) if (ry < K[k]) return D[k - 1] + (D[k] - D[k - 1]) * (ry - K[k - 1]) / (K[k] - K[k - 1]); return D[m - 1]; }
   function wwInv(P, rx, y1) { var lo = y1 - P.m, hi = y1 + P.m; for (var it = 0; it < 40; it++) { var mid = (lo + hi) / 2; if (mid + wwShift(P, rx, mid) < y1) lo = mid; else hi = mid; } return (lo + hi) / 2; }      // the shift of a point is not simple to undo: its place is searched (the map is increasing, so a bisection finds it)
   function wwShift(P, rx, ry) { var u = (rx - P.x0) / P.dx; if (u <= 0) return wwCol(P, 0, ry); if (u >= P.n - 1) return wwCol(P, P.n - 1, ry); var i = Math.floor(u), t = u - i; return wwCol(P, i, ry) * (1 - t) + wwCol(P, i + 1, ry) * t; }
+  function tgOf(gp, bw, bh) {      /* where the four points are to stand in the end: where the person let them go, or else the corners of the rectangle spanned by the points of the music */
+    if (gp.tg && gp.tg.length === 8) { var o = []; for (var i = 0; i < 8; i++) o.push(gp.tg[i] * (i % 2 ? bh : bw)); return o; }
+    var S = psOf(gp, bw, bh), tw = ((S[2] - S[0]) + (S[6] - S[4])) / 2, th = ((S[5] - S[1]) + (S[7] - S[3])) / 2, cx = (S[0] + S[2] + S[4] + S[6]) / 4, cy = (S[1] + S[3] + S[5] + S[7]) / 4;
+    return [cx - tw / 2, cy - th / 2, cx + tw / 2, cy - th / 2, cx - tw / 2, cy + th / 2, cx + tw / 2, cy + th / 2]; }
   function psOf(gp, bw, bh) { var a = gp.ps || [-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5], o = []; for (var i = 0; i < 8; i++) o.push(a[i] * (i % 2 ? bh : bw)); return o; }      /* the four points as they stand on the page (left top, right top, left bottom, right bottom): the corners of the music */
   function wzOf(gp, bw, bh) {      /* the curl of the page (edges, and the four corner points): null when nothing is set */
     if (!(gp.c || gp.d || gp.cs || gp.ds || gp.cx || gp.dx || gp.k || gp.xs)) return null;
@@ -2373,7 +2377,8 @@
   }
   function pinPos(v) {
     var gp = geo[shownPage] || GZ, S = psOf(gp, v.bw, v.bh), K = gp.k || [0, 0, 0, 0, 0, 0, 0, 0], P = [], i, fx, fy, dn, px, py;
-    for (i = 0; i < 4; i++) { fx = S[2 * i] + K[2 * i] * v.bw; fy = S[2 * i + 1] + K[2 * i + 1] * v.bh; if (v.wz && v.wz.xs) fx += xsH(v, fx, fy); dn = 1 + v.ka * fx + v.kb * fy; px = fx / dn; py = fy / dn; if (v.ww) py += wwShift(v.ww, px, py); P.push([v.ox + (px + v.pcx - v.reg.x0) * v.s, v.oy + (py + v.pcy - v.reg.y0) * v.s]); }
+    var TG = gp.k && gp.tg && gp.tg.length === 8 ? tgOf(gp, v.bw, v.bh) : null;
+    for (i = 0; i < 4; i++) { fx = S[2 * i] + K[2 * i] * v.bw; fy = S[2 * i + 1] + K[2 * i + 1] * v.bh; if (TG) { fx = TG[2 * i]; fy = TG[2 * i + 1]; } else if (v.wz && v.wz.xs) fx += xsH(v, fx, fy); dn = 1 + v.ka * fx + v.kb * fy; px = fx / dn; py = fy / dn; if (v.ww && !TG) py += wwShift(v.ww, px, py); P.push([v.ox + (px + v.pcx - v.reg.x0) * v.s, v.oy + (py + v.pcy - v.reg.y0) * v.s]); }
     return P;
   }
   function geoPins(g, v, d) {      /* the four points: the corners of the music. First they are placed there; then they are moved */
@@ -5807,13 +5812,13 @@
           for (i = 0; i < 3; i++) A[i][i] += 1e-9 + (i === 2 ? 1e-4 : 0);
           for (i = 0; i < 3; i++) { var pv = i; for (k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[pv][i])) pv = k; r = A[i]; A[i] = A[pv]; A[pv] = r; r = B[i]; B[i] = B[pv]; B[pv] = r; for (k = i + 1; k < 3; k++) { var fc = A[k][i] / A[i][i]; for (j = i; j < 3; j++) A[k][j] -= fc * A[i][j]; B[k] -= fc * B[i]; } }
           var co = [0, 0, 0]; for (i = 2; i >= 0; i--) { var sv = B[i]; for (j = i + 1; j < 3; j++) sv -= A[i][j] * co[j]; co[i] = sv / A[i][i]; } return function (y) { y /= bh; return co[0] + co[1] * y + co[2] * y * y; }; };
-        var pinXs = null; if (gp.k) { try { var Sq = psOf(gp, bw, bh), Kq = gp.k, fxq = function (ic) { return Sq[2 * ic] + Kq[2 * ic] * bw; }; var twQ = ((Sq[2] - Sq[0]) + (Sq[6] - Sq[4])) / 2, cxQ = (Sq[0] + Sq[2] + Sq[4] + Sq[6]) / 4; pinXs = [cxQ - twQ / 2, cxQ + twQ / 2]; if (!(pinXs[1] - pinXs[0] > 0.2 * bw)) pinXs = null; } catch (ePx) { pinXs = null; } }
+        var pinXs = null; if (gp.k) { try { var Sq = psOf(gp, bw, bh), Kq = gp.k, fxq = function (ic) { return Sq[2 * ic] + Kq[2 * ic] * bw; }; var Tx = tgOf(gp, bw, bh); pinXs = [(Tx[0] + Tx[4]) / 2, (Tx[2] + Tx[6]) / 2]; if (!(pinXs[1] - pinXs[0] > 0.2 * bw)) pinXs = null; } catch (ePx) { pinXs = null; } }
         var nodesOf = function (pts, c0, c1, isL) {
           if (pts.length < 3) return null; (window.__bars = window.__bars || {})[isL ? 'L' : 'R'] = pts.map(function (a) { return [Math.round(a.y), Math.round(a.x * 10) / 10]; });
           var ln = function () { return 0; }, pinL = null;
-          if (gp.k) { try { var Sp = psOf(gp, bw, bh), twP = ((Sp[2] - Sp[0]) + (Sp[6] - Sp[4])) / 2, cxP = (Sp[0] + Sp[2] + Sp[4] + Sp[6]) / 4, xT = isL ? cxP - twP / 2 : cxP + twP / 2; pinL = [c0, c1]; ln = function () { return xT; }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight on the vertical edge of the rectangle that the four points are put on at the end (the corner points are then a straight edge too) */
+          if (gp.k) { try { var Tq = tgOf(gp, bw, bh), ia = isL ? 0 : 1, ib = isL ? 2 : 3, ya = Tq[2 * ia + 1], yb = Tq[2 * ib + 1], xa = Tq[2 * ia], xb = Tq[2 * ib]; pinL = [c0, c1]; ln = function (y) { return xa + (y - ya) * (xb - xa) / ((yb - ya) || 1); }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight on the line through the two points of that side (where the points stand in the end) */
           var rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = pinL ? 0 : sr[sr.length >> 1], N = [];
-          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.22 * bw) continue; N.push([pts[j].y, Math.max(-0.22 * bw, Math.min(0.22 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
+          for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.22 * bw) continue; N.push([pts[j].y, Math.max(-0.22 * bw, Math.min(0.22 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - (refine ? 0.7 : 1) * dv / pts[j].f))]); }
           N.sort(function (a, b) { return a[0] - b[0]; }); if (N.length < 3) return null;
           var dg = N.length >= 6 ? 3 : 2, mA = N[0][0], mB = N[N.length - 1][0], tl = 1.2 * sp / sc, wq = N.map(function () { return 1; }), co = null, pf = function (y) { var u = (y - mA) / ((mB - mA) || 1), r = 0; for (var e = dg; e >= 0; e--) r = r * u + co[e]; return r; };
           for (var rr = 0; rr < 6; rr++) {      /* the bend of the paper edge is smooth: a low-order curve is fitted through the measured places (a few wrong places do not count much), so that the edge cannot wobble from one staff to the next */
@@ -5890,7 +5895,7 @@
     var xs = [], rnd = function (v) { return Math.round(v * 10) / 10; };
     for (s = 0; s < NS; s++) xs.push(rnd(((s + 0.5) * sw - W / 2) / sc));
     var out = { x: xs, Y: keep.map(function (fl) { return fl.map(function (v) { return rnd((v - H / 2) / sc); }); }), T: T.map(function (v) { return rnd((v - H / 2) / sc); }), h: rnd(2.6 * sp / sc) };
-    if (!refine && xsNew) { try { for (var rf = 0; rf < 4; rf++) wavFind(p, out, true); } catch (eR) {} }      /* (a second look at the picture with the straightening in place: what is left of the bend is taken out too) */
+    if (!refine && xsNew) { try { for (var rf = 0; rf < 6; rf++) wavFind(p, out, true); } catch (eR) {} }      /* (a second look at the picture with the straightening in place: what is left of the bend is taken out too) */
     return { w: out, staves: keep.length, move: maxMove / sp, sp: sp / sc };
   }
   (function () { var dp = drawPage; drawPage = function (a, b) { var t = performance.now(); try { return dp(a, b); } finally { phNote('drawPage', performance.now() - t); } }; var pr = previewRect; previewRect = function (l) { var t = performance.now(); try { return pr(l); } finally { phNote('previewRect', performance.now() - t); } }; var ib = inkBuild; inkBuild = function () { return ib.apply(null, arguments); }; })();
@@ -5931,8 +5936,8 @@
       if (gmode === 5) {      /* the four corner points */
         st = null; if (ks.length === 1 && view && view.pins) { var pp = P[ks[0]], bi = -1, bd = 60 * pp[2]; var fr0 = view.frame, dcF = fr0 ? Math.min.apply(null, [[fr0[0], fr0[1]], [fr0[2], fr0[1]], [fr0[0], fr0[3]], [fr0[2], fr0[3]]].map(function (q) { return Math.hypot(q[0] - pp[0], q[1] - pp[1]); })) : 1e9; if (dcF < 44 * pp[2]) bd = Math.min(bd, dcF);      /* (a crop-frame corner lying nearer to the finger than any point gets the touch, so that trimming still works while the points are shown) */
         view.pins.forEach(function (q, ii) { var dd = Math.hypot(q[0] - pp[0], q[1] - pp[1]); if (dd < bd) { bd = dd; bi = ii; } });
-          if (bi >= 0) { if (!pinMode) { st = { mode: 'pin', place: true, i: bi }; if (g.k) { delete g.k; delete g.w; delete g.xs; geoSave(); drawPage(null, 0); } }
-            else st = { mode: 'pin', i: bi, x: pp[0], y: pp[1], k0: (g.k || [0, 0, 0, 0, 0, 0, 0, 0]).slice(), w: g.w, xs: g.xs, dc0: cornD(view) }; if (pinMode) { delete g.w; delete g.xs; } } }
+          if (bi >= 0) { if (!pinMode) { st = { mode: 'pin', place: true, i: bi }; if (g.k) { delete g.k; delete g.tg; delete g.w; delete g.xs; geoSave(); drawPage(null, 0); } }
+            else { if (g.k && !g.tg) { var Tb = tgOf(g, view.bw, view.bh); g.tg = Tb.map(function (v9, i9) { return v9 / (i9 % 2 ? view.bh : view.bw); }); } st = { mode: 'pin', i: bi, x: pp[0], y: pp[1], k0: (g.k || [0, 0, 0, 0, 0, 0, 0, 0]).slice(), tg0: g.tg ? g.tg.slice() : null, w: g.w, xs: g.xs, dc0: cornD(view) }; } if (pinMode) { delete g.w; delete g.xs; } } }
         if (st) return;
       }
       if (ks.length === 1) {
@@ -5946,7 +5951,7 @@
     }
     function move() {
       if (st && st.mode === 'pin' && st.place) { var gl = geo[shownPage], pl = P[Object.keys(P)[0]]; if (!gl || !pl || !view) return; var fr = vFrame(view, pl[0], pl[1]), ps0 = (gl.ps || [-0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, 0.5]).slice(); ps0[2 * st.i] = Math.max(-0.7, Math.min(0.7, fr[0] / view.bw)); ps0[2 * st.i + 1] = Math.max(-0.7, Math.min(0.7, fr[1] / view.bh)); gl.ps = ps0; meshLow = true; if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPage(null, 0); }); return; }
-      if (st && st.mode === 'pin') { var gk = geo[shownPage], pk = P[Object.keys(P)[0]]; if (!gk || !pk) return; var nk = st.k0.slice(), sx9 = view.s * view.bw, sy9 = view.s * view.bh; nk[2 * st.i] = Math.max(-0.3, Math.min(0.3, st.k0[2 * st.i] + (pk[0] - st.x) / sx9)); nk[2 * st.i + 1] = Math.max(-0.3, Math.min(0.3, st.k0[2 * st.i + 1] + (pk[1] - st.y) / sy9)); gk.k = nk; meshLow = true; if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPage(null, 0); }); return; }
+      if (st && st.mode === 'pin') { var gk = geo[shownPage], pk = P[Object.keys(P)[0]]; if (!gk || !pk) return; var nk = st.k0.slice(), sx9 = view.s * view.bw, sy9 = view.s * view.bh; nk[2 * st.i] = Math.max(-0.3, Math.min(0.3, st.k0[2 * st.i] + (pk[0] - st.x) / sx9)); nk[2 * st.i + 1] = Math.max(-0.3, Math.min(0.3, st.k0[2 * st.i + 1] + (pk[1] - st.y) / sy9)); gk.k = nk; if (st.tg0) { var ntg = st.tg0.slice(); ntg[2 * st.i] += (pk[0] - st.x) / sx9; ntg[2 * st.i + 1] += (pk[1] - st.y) / sy9; gk.tg = ntg; } meshLow = true; if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPage(null, 0); }); return; }
       if (!st || !view || !view.frame) return; var g = geo[shownPage], o0 = st.g, sx = view.s * view.bw, sy = view.s * view.bh, ks = Object.keys(P);
       if (st.mode === 'pinch') {
         if (ks.length < 2) return; var a = P[ks[0]], b = P[ks[1]], k = (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1) / st.d0;
@@ -5968,7 +5973,7 @@
       if (gq.k) { var dc1 = cornD(view), d0 = sp.dc0 || cornD(null), bwq = view.bw, bhq = view.bh;      /* (a corner of the paper pulled outwards: the crop frame grows with it, so that nothing of the page is cut off) */
         gq.l = Math.max(-GMARG, (gq.l || 0) + Math.min(0, (Math.min(dc1[0][0], dc1[2][0]) - Math.min(d0[0][0], d0[2][0])) / bwq)); gq.r = Math.max(-GMARG, (gq.r || 0) + Math.min(0, -(Math.max(dc1[1][0], dc1[3][0]) - Math.max(d0[1][0], d0[3][0])) / bwq));
         gq.t = Math.max(-GMARG, (gq.t || 0) + Math.min(0, (Math.min(dc1[0][1], dc1[1][1]) - Math.min(d0[0][1], d0[1][1])) / bhq)); gq.b = Math.max(-GMARG, (gq.b || 0) + Math.min(0, -(Math.max(dc1[2][1], dc1[3][1]) - Math.max(d0[2][1], d0[3][1])) / bhq)); }
-      viewSave(); geoSave(); geoUI(); drawPage(null, 0); geoRewave(shownPage, sp.w, sp.xs); }      /* (a point was let go) */
+      viewSave(); geoSave(); geoUI(); drawPage(null, 0); geoRewave(shownPage, sp.w, sp.xs, true); }      /* (a point was let go) */
     document.addEventListener('pointerup', function (e) { if (P[e.pointerId]) { delete P[e.pointerId]; delete PT[e.pointerId]; if (!Object.keys(P).length) pinEnd(); } }, true);
     document.addEventListener('pointercancel', function (e) { if (P[e.pointerId]) { delete P[e.pointerId]; delete PT[e.pointerId]; if (!Object.keys(P).length) pinEnd(); } }, true);
     window.geoGhostClear = function () { P = {}; PT = {}; st = null; };
@@ -5981,7 +5986,7 @@
   $('geopk').onclick = function () {      /* the four points stand on the corners of the music: the picture is stretched so that these corners form a rectangle (top and bottom edges level, left and right edges upright), then the staves are straightened */
     var g = geo[shownPage]; if (!g || !view || !view.bw) return; var bw = view.bw, bh = view.bh, S = psOf(g, bw, bh), tw = ((S[2] - S[0]) + (S[6] - S[4])) / 2, th = ((S[5] - S[1]) + (S[7] - S[3])) / 2, cx = (S[0] + S[2] + S[4] + S[6]) / 4, cy = (S[1] + S[3] + S[5] + S[7]) / 4;
     var T = [cx - tw / 2, cy - th / 2, cx + tw / 2, cy - th / 2, cx - tw / 2, cy + th / 2, cx + tw / 2, cy + th / 2], K = []; for (var i = 0; i < 8; i++) K.push(Math.max(-0.3, Math.min(0.3, (T[i] - S[i]) / (i % 2 ? bh : bw))));
-    var wOld = g.w, xsOld = g.xs; delete g.w; delete g.xs; g.k = K; pinMode = 1; drawPage(null, 0);
+    var wOld = g.w, xsOld = g.xs; delete g.w; delete g.xs; g.k = K; g.tg = T.map(function (v, i) { return v / (i % 2 ? bh : bw); }); pinMode = 1; drawPage(null, 0);
     var c1 = cornD(view), bq = view.bw, hq = view.bh; g.l = Math.max(-GMARG, (g.l || 0) + Math.min(0, Math.min(c1[0][0], c1[2][0]) / bq)); g.r = Math.max(-GMARG, (g.r || 0) + Math.min(0, -Math.max(c1[1][0], c1[3][0]) / bq)); g.t = Math.max(-GMARG, (g.t || 0) + Math.min(0, Math.min(c1[0][1], c1[1][1]) / hq)); g.b = Math.max(-GMARG, (g.b || 0) + Math.min(0, -Math.max(c1[2][1], c1[3][1]) / hq));
     viewSave(); geoSave(); geoUI(); drawPage(null, 0); geoRewave(shownPage, wOld, xsOld, true); };
   $('gp0').onclick = function () { pinMode = 0; geoUI(); drawPage(null, 0); }; $('gp1').onclick = function () { pinMode = 1; geoUI(); drawPage(null, 0); };
@@ -6004,8 +6009,7 @@
     } catch (e) { return null; }
   }
   function pinFix(g) {      /* after the straightening the four points are put back on a rectangle: the picture is moved a little, so that the corners of the music stand exactly at the corners of the rectangle */
-    var v = view; if (!v || !v.bw || !g.k) return; var bw = v.bw, bh = v.bh, S = psOf(g, bw, bh), tw = ((S[2] - S[0]) + (S[6] - S[4])) / 2, th = ((S[5] - S[1]) + (S[7] - S[3])) / 2, cx = (S[0] + S[2] + S[4] + S[6]) / 4, cy = (S[1] + S[3] + S[5] + S[7]) / 4;
-    var T = [cx - tw / 2, cy - th / 2, cx + tw / 2, cy - th / 2, cx - tw / 2, cy + th / 2, cx + tw / 2, cy + th / 2], K = g.k.slice(), it, i;
+    var v = view; if (!v || !v.bw || !g.k) return; var bw = v.bw, bh = v.bh, S = psOf(g, bw, bh), T = tgOf(g, bw, bh), K = g.k.slice(), it, i;
     for (it = 0; it < 5; it++) for (i = 0; i < 4; i++) {
       var fx = S[2 * i] + K[2 * i] * bw, fy = S[2 * i + 1] + K[2 * i + 1] * bh; if (v.wz && v.wz.xs) fx += xsH(v, fx, fy); var dn = 1 + v.ka * fx + v.kb * fy, px = fx / dn, py = fy / dn; if (v.ww) py += wwShift(v.ww, px, py);
       var tx = T[2 * i], ty = T[2 * i + 1], dt = 1 + v.ka * tx + v.kb * ty; tx /= dt; ty /= dt;
@@ -6018,11 +6022,11 @@
       var g2 = geo[pg] || (geo[pg] = { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 }), r2 = null;
       try { if (pg === shownPage) r2 = wavFind(pg); } catch (e) { r2 = null; }
       if (r2 && r2.w) g2.w = r2.w; else { if (wOld) g2.w = wOld; if (xsOld) g2.xs = xsOld; }
-      if (fix && r2 && r2.w) { try { for (var rr = 0; rr < 3; rr++) { drawPage(null, 0); pinFix(g2); var r3 = wavFind(pg); if (r3 && r3.w) g2.w = r3.w; } }      /* (the straightening of the staves comes last: moving the points after it would tilt the staves again) */ catch (eF) {} }
+      if (fix && r2 && r2.w) { try { for (var rr = 0; rr < 3; rr++) { drawPage(null, 0); pinFix(g2); var r3 = wavFind(pg); if (r3 && r3.w) g2.w = r3.w; } }      /* (the straightening of the staves comes last: moving the points after it would tilt the staves again; the points are drawn where they were put) */ catch (eF) {} }
       geoSave(); geoWavUI(); drawPage(null, 0);
     }, 30);
   }
-  $('geok0').onclick = function () { var g = geo[shownPage]; if (!g || !g.k) return; var wOld = g.w; delete g.k; delete g.w; delete g.xs; geoSave(); drawPage(null, 0); if (wOld) geoRewave(shownPage, null); };
+  $('geok0').onclick = function () { var g = geo[shownPage]; if (!g || !g.k) return; var wOld = g.w; delete g.k; delete g.tg; delete g.w; delete g.xs; geoSave(); drawPage(null, 0); if (wOld) geoRewave(shownPage, null); };
   function geoWavUI() { try { var gg = geo[shownPage]; $('geowavoff').hidden = !(gg && gg.w); } catch (e) {} }
   $('geowav').onclick = function () {
     var b = $('geowav'); b.disabled = true; var t0 = b.textContent; b.textContent = '五線を探しています…';
