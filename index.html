@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v596</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v597</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -817,6 +817,7 @@
   Object.assign(D, {"マイクで聞かせる方法では、「ここでめくりたい」を押す方式で印を付けます": ["With the microphone method, the marks are placed by pressing “Turn the page here”.", "Bei der Mikrofon-Methode setzen Sie die Markierungen mit „Hier umblättern“."]});
   Object.assign(D, {"音楽を聞かせながら、「ここでめくりたい」を押す（繰り返しのない曲と繰り返し、括弧の繰り返し、飛ばす箇所がある曲向け）": ["Play the music and tap “Turn the page here” (for pieces without repeats, and pieces with repeats, repeats with endings, or skipped passages)", "Musik abspielen und „Hier umblättern“ drücken (für Stücke ohne Wiederholungen sowie mit Wiederholungen, Klammern oder übersprungenen Stellen)"], "小節の1拍目をタップする（どの曲でも使えますが、ダ・カーポ、ダル・セーニョ、コーダのある曲にお勧め）": ["Tap the first beat of each bar (works for any piece, but recommended for pieces with Da Capo, Dal Segno or Coda)", "Den ersten Schlag jedes Takts antippen (für jedes Stück nutzbar, empfohlen aber bei Stücken mit Da Capo, Dal Segno oder Coda)"]});
   Object.assign(D, {"赤い点を、楽譜の四隅（いちばん上の段の左上・右上、いちばん下の段の左下・右下）に合わせて、「この四隅で補正する」を押します。四隅のボタンをもう一度押すと、点とグリッド線が消えます。": ["Move the red points onto the four corners of the music (top left and top right of the top staff, bottom left and bottom right of the bottom staff), then press \u201cCorrect with these corners\u201d. Press the corners button again to hide the points and the grid.", "Setzen Sie die roten Punkte auf die vier Ecken der Noten (oben links und oben rechts am obersten System, unten links und unten rechts am untersten System) und tippen Sie dann auf \u201eMit diesen Ecken korrigieren\u201c. Tippen Sie noch einmal auf die Ecken-Taste, um Punkte und Raster auszublenden."], "黄色い点は、楽譜の四隅が今ある場所です。点を動かして手を離すと、五線が自動でまっすぐになります。四隅のボタンをもう一度押すと、点とグリッド線が消えます。": ["The yellow points show where the four corners of the music are now. Move a point and let go: the staves are straightened automatically. Press the corners button again to hide the points and the grid.", "Die gelben Punkte zeigen, wo die vier Ecken der Noten jetzt liegen. Verschieben Sie einen Punkt und lassen Sie los: Die Notenlinien werden automatisch begradigt. Tippen Sie noch einmal auf die Ecken-Taste, um Punkte und Raster auszublenden."], "繰り返し、括弧付きの繰り返し、飛ばす箇所がある曲に印をつける": ["Mark a piece with repeats, repeats with 1st / 2nd endings, or skipped passages", "Stück mit Wiederholungen, Wiederholungen mit Klammern oder übersprungenen Stellen markieren"], "繰り返し、括弧付きの繰り返し、飛ばす箇所がある曲の印を直す": ["Edit the marks for repeats, repeats with endings, or skipped passages", "Markierungen für Wiederholungen, Klammern oder übersprungene Stellen bearbeiten"], "ダルセーニョやto Codaなど楽譜上を前後に飛ぶ曲に印をつける": ["Mark a piece that jumps back and forth in the score, such as Dal Segno or To Coda", "Stück markieren, das in den Noten vor- und zurückspringt, etwa Dal Segno oder To Coda"]});
+  Object.assign(D, {"この録音から、お手本を差し替える": ["Replace the reference with this recording", "Vorbild durch diese Aufnahme ersetzen"], "先に、曲を開いてください": ["Open a song first", "Bitte zuerst ein Stück öffnen"], "今の録音を読み込みました。差し替えるページを選び、録音を聞いて始める場所を決め、「ここから弾く」のピンと「ここまで」のピンを置いてください。": ["The recording is loaded. Choose the page to replace, listen to find where to start, then place the “start here” pin and the “end here” arrow.", "Die Aufnahme ist geladen. Wählen Sie die Seite, hören Sie zu, um den Startpunkt zu finden, und setzen Sie Pin „Hier beginnen“ und Pfeil „Bis hier“."]});
   var LOCALES = { ja: 'ja-JP', en: 'en-GB', de: 'de-DE' };
   var lang = (function () { var s = null; try { s = localStorage.getItem('lang'); } catch (e) {} if (s && s !== 'auto' && LOCALES[s]) return s; var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').toLowerCase(); return n.indexOf('ja') === 0 ? 'ja' : n.indexOf('de') === 0 ? 'de' : 'en'; })();
   var norm = function (s) { return s.replace(/\s+/g, ' ').trim(); }, DN = {};
@@ -3713,7 +3714,7 @@
       else { var o0 = document.createElement('option'); o0.value = '0'; o0.textContent = _t('全ページ'); ps.appendChild(o0);
       for (var kq = 1; kq <= W.imgs.length; kq++) { var oq = document.createElement('option'); oq.value = '' + kq; oq.textContent = _t('{a}ページ目').replace('{a}', fwNum(kq)); ps.appendChild(oq); } }
       var hasRep = !!(p.rep && p.rep.items && p.rep.items.length); $('wpartbox').hidden = false; $('wpartbox').style.display = 'grid'; if (preK && !p.recPg) ps.value = '' + preK; wpartNote();
-      wthumbs(); wcheck(); if (preFile && W && W.redoId === e.id) { W.file = preFile; wcheck(); wanalyze(preFile).then(wcheck); if (p.recPg) $('wsetmsg').textContent = _t('今の録音を読み込みました。登録するページを選び、「ここから弾く」のピンと「ここまで」のピンを置いてください。'); } wreplist(); if (!(preFile && p.recPg)) $('wsetmsg').textContent = ''; $('wredonote').hidden = false; $('wredonote').style.display = 'grid'; $('wh3').style.opacity = p.recPg ? '' : '.4'; if (p.recPg) $('wh3').removeAttribute('aria-disabled'); else $('wh3').setAttribute('aria-disabled', 'true'); $('wh4').hidden = false; $('wh4').style.opacity = p.recPg ? '.4' : ''; if (p.recPg) $('wh4').setAttribute('aria-disabled', 'true'); else $('wh4').removeAttribute('aria-disabled'); $('wnext').textContent = _t('再生して、覚えさせる'); $('wmic').textContent = _t('マイクで聞かせて、覚えさせる');
+      wthumbs(); wcheck(); if (preFile && W && W.redoId === e.id) { W.file = preFile; wcheck(); wanalyze(preFile).then(wcheck); $('wsetmsg').textContent = _t('今の録音を読み込みました。差し替えるページを選び、録音を聞いて始める場所を決め、「ここから弾く」のピンと「ここまで」のピンを置いてください。'); } wreplist(); if (!preFile) $('wsetmsg').textContent = ''; $('wredonote').hidden = false; $('wredonote').style.display = 'grid'; $('wh3').style.opacity = p.recPg ? '' : '.4'; if (p.recPg) $('wh3').removeAttribute('aria-disabled'); else $('wh3').setAttribute('aria-disabled', 'true'); $('wh4').hidden = false; $('wh4').style.opacity = p.recPg ? '.4' : ''; if (p.recPg) $('wh4').setAttribute('aria-disabled', 'true'); else $('wh4').removeAttribute('aria-disabled'); $('wnext').textContent = _t('再生して、覚えさせる'); $('wmic').textContent = _t('マイクで聞かせて、覚えさせる');
     });
   }
   var wcopyFull = false; $('wcopyfull').onclick = function () { wcopyFull = true; $('wcopybtn').onclick(true); };
@@ -6436,7 +6437,7 @@
     var box = document.createElement('div'); box.id = 'recplaybox'; box.style.cssText = 'display:grid;gap:6px;margin-top:6px';
     var au = document.createElement('audio'); au.controls = true; au.preload = 'auto'; au.style.cssText = 'width:100%'; box.appendChild(au);
     var btns = [], load = function (e, go) {
-      btns.forEach(function (b) { b.style.fontWeight = b._e === e ? '700' : ''; b.style.borderColor = b._e === e ? 'var(--accent)' : ''; });
+      box._cur = e; btns.forEach(function (b) { b.style.fontWeight = b._e === e ? '700' : ''; b.style.borderColor = b._e === e ? 'var(--accent)' : ''; });
       store.getKey(e.k, function (o) {
         if (!$('recplaybox')) return; if (!o || !o.buf) { toast(_t('保存した録音を読み込めませんでした')); return; }
         if (recPlayUrl) { try { URL.revokeObjectURL(recPlayUrl); } catch (x) {} }
@@ -6452,6 +6453,14 @@
       btns.push(b); row.appendChild(c); row.appendChild(b); box.appendChild(row);
     });
     var hn = document.createElement('div'); hn.style.cssText = 'font-size:13px;opacity:.75;line-height:1.4'; hn.textContent = _t('左の□をタップして✓にすると、その録音は残り、消せなくなります。'); box.appendChild(hn);
+    var rb = document.createElement('button'); rb.type = 'button'; rb.style.cssText = 'white-space:normal;line-height:1.4'; rb.textContent = _t('この録音から、お手本を差し替える'); rb.onclick = function () {
+      var e = box._cur, se = lib.filter(function (x) { return x.id === curId; })[0]; if (!e) return; if (!se || !pkg || pkg.kind !== 'song') { toast(_t('先に、曲を開いてください')); return; }
+      store.getKey(e.k, function (o) {
+        if (!o || !o.buf) { toast(_t('保存した録音を読み込めませんでした')); return; }
+        var ext = /mp4/.test(o.mime) ? 'm4a' : /webm/.test(o.mime) ? 'webm' : 'audio', f; try { f = new File([o.buf], 'pagic-saved.' + ext, { type: o.mime || 'audio/mp4' }); } catch (x) { f = new Blob([o.buf], { type: o.mime || 'audio/mp4' }); }
+        try { au.pause(); } catch (x) {} try { recPlayClose(); } catch (x) {} det.open = false; wredo(se, 0, f);
+      });
+    }; box.appendChild(rb);
     this.parentNode.insertBefore(box, this.nextSibling); load(recIdx[recIdx.length - 1], true);
   };
   /* the lists under the settings buttons: only one is open at a time, and the button of the open one is outlined in blue */
