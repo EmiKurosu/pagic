@@ -329,7 +329,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v581</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v582</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -6013,7 +6013,7 @@
           function w0x(w) { return w.x.length > 1 ? (w.x[w.x.length - 1] - w.x[0]) / (w.x.length - 1) : 0; }
           var sm = function (e) { if (e <= 0) return 0; if (e >= fm) return 1; var z = e / fm; return z * z * (3 - 2 * z); }, w = r.w, n = w.x.length, ns = w.Y.length, g = geo[pg] || (geo[pg] = { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 }), old = g.w, same = old && old.Y && old.x && old.Y.length === ns && old.x.length === n, Y2 = [], cnt = 0, k, i;
           for (k = 0; k < ns; k++) { var row = [], hit = false, inc = false; for (i = 0; i < n; i++) if (w.x[i] > px0 && w.x[i] < px1 && w.Y[k][i] > py0 - w.h && w.Y[k][i] < py1 + w.h) inc = true;      /* (a staff counts when it runs through the region anywhere; its correction is then limited sideways only, because a curled staff may leave the region upwards or downwards) */
-            for (i = 0; i < n; i++) { var m = inc ? sm(Math.min(w.x[i] - px0, px1 - w.x[i])) : 0, dF = w.T[k] - w.Y[k][i], dO = same ? old.T[k] - old.Y[k][i] : 0; if (m > 0.5) hit = true; row.push(Math.round((w.T[k] - (dO * (1 - m) + dF * m)) * 100) / 100); } Y2.push(row); if (hit) cnt++; }
+            for (i = 0; i < n; i++) { var m = inc ? sm(Math.min(w.x[i] - px0, px1 - w.x[i]) + fm) : 0, dF = w.T[k] - w.Y[k][i], dO = same ? old.T[k] - old.Y[k][i] : 0; if (m > 0.5) hit = true; row.push(Math.round((w.T[k] - (dO * (1 - m) + dF * m)) * 100) / 100); } Y2.push(row); if (hit) cnt++; }
           if (!cnt) toast(_t('この範囲に五線が見つかりませんでした')); else { g.w = Object.assign({}, w, { Y: Y2 }); delete adj[pg]; geoSave(); toast(_t('範囲内の五線を{n}段、まっすぐにしました').replace('{n}', cnt)); }
         }
       } catch (e) { toast(_t('うねりを直せませんでした')); }
