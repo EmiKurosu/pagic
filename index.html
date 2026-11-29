@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v597</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v598</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2450,13 +2450,13 @@
     return sc === Infinity ? 1 : sc;
   }
   function drawSecond(g, c, d, kOv) {      // the other page of the spread (the partner: the next page when the played page is on the left, the one before when it is on the right; nothing after the last odd page), plain, in its half (no writing, no flag); it is cut and turned like the left one, and as large
-    var k = kOv || shownPage || 0, pr = kOv ? k % 2 === 0 : playedRight(), p2 = k % 2 === 1 ? (k + 1 <= maxPage ? k + 1 : 0) : k - 1, vw = viewW(c), x0 = pr ? 0 : vw, wd = c.width - vw, v2; if (!kOv) view2 = null; var tp = (p2 >= 1 && p2 <= maxPage) ? p2 : k, rt = tp >= 1 && tp <= maxPage ? pageRegion(tp) : null; g.fillStyle = (rt && imgs[rt.img] && imgs[rt.img].complete) ? pageTone(rt.img, tp) : '#fff'; g.fillRect(x0, 0, wd, c.height);      // the space around the page is the colour of its own paper
+    var k = kOv || shownPage || 0, pr = kOv ? k % 2 === 0 : playedRight(), p2 = k % 2 === 1 ? (k + 1 <= maxPage ? k + 1 : 0) : k - 1, vw = viewW(c), x0 = pr ? 0 : vw, hw = c.width - vw, v2; if (!kOv) view2 = null; var tp = (p2 >= 1 && p2 <= maxPage) ? p2 : k, rt = tp >= 1 && tp <= maxPage ? pageRegion(tp) : null; g.fillStyle = (rt && imgs[rt.img] && imgs[rt.img].complete) ? pageTone(rt.img, tp) : '#fff'; g.fillRect(x0, 0, hw, c.height);      // the space around the page is the colour of its own paper
     if (p2 < 1 || p2 > maxPage) return; var r0 = pageRegion(p2); if (!r0 || !imgs[r0.img] || !imgs[r0.img].complete) return;
     var gp = geoOf(p2), reg = r0, th = 0, ka = 0, kb = 0, wc = 0, wd = 0, cw = 1, wz = null, pcx = (r0.x0 + r0.x1) / 2, pcy = (r0.y0 + r0.y1) / 2;
     if (gp) { var w0 = r0.x1 - r0.x0, h0 = r0.y1 - r0.y0, odd = gp.q % 2 !== 0, bw = odd ? h0 : w0, bh = odd ? w0 : h0, bx = pcx - bw / 2, by = pcy - bh / 2;
       th = (gp.q * 90 + gp.f) * Math.PI / 180; ka = (gp.h || 0) / 100 * 0.35 / (bw / 2); kb = (gp.v || 0) / 100 * 0.35 / (bh / 2); wz = wzOf(gp, bw, bh); cw = bw;
       reg = { img: r0.img, x0: bx + gp.l * bw, x1: bx + bw - gp.r * bw, y0: by + gp.t * bh, y1: by + bh - gp.b * bh }; }
-    var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s2 = spreadScale(k, c), ox = x0 + wd / 2 - w * s2 / 2, oy = c.height / 2 - h * s2 / 2;
+    var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s2 = spreadScale(k, c), ox = x0 + hw / 2 - w * s2 / 2, oy = c.height / 2 - h * s2 / 2;
     v2 = { page: p2, s: s2, ox: ox, oy: oy, reg: reg, cs: Math.cos(th), sn: Math.sin(th), pcx: pcx, pcy: pcy, ka: ka, kb: kb, wz: wz, cw: cw, ww: gp && gp.w ? wwPrepOf(gp.w) : null }; if (!kOv) view2 = v2;
     g.save(); g.beginPath(); g.rect(ox, oy, w * s2, h * s2); g.clip(); g.imageSmoothingQuality = 'high'; g.fillStyle = gp ? pageTone(r0.img, p2) : '#fff'; g.fillRect(ox, oy, w * s2, h * s2);
     if (gp && (ka || kb || wz || v2.ww)) { g.setTransform(1, 0, 0, 1, 0, 0); meshDraw(g, paSrc(r0.img, p2), r0, v2, wz ? (wz.k ? 44 : 28) : 14); }
