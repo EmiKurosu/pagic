@@ -153,6 +153,8 @@
   #pgeo.g5::after { display: none; } #pgeo.g5 #gtop .gact { order: 3; flex: 1 1 150px; margin-right: 150px; gap: 4px; } #pgeo.g5 #gtop .gact button { min-height: 48px; font-size: 11px; }
   #pgeo.g5 #gmk { order: 5; flex: 0 0 128px; } #pgeo.g5 #gmk button { min-height: 44px; } #pgeo.g5 #gpk { order: 5; flex: 1 1 300px; } #pgeo.g5 #gpk button { min-height: 44px; font-size: 12px; }
   #pgeo.g5 #geohint { order: 8; flex: 1 1 200px; font-size: 11px; padding-right: 0; } #pgeo.g5 #geopk { order: 8; flex: 0 0 150px; margin-right: 36px; min-height: 44px; font-size: 11px; padding: 0 6px; } #pgeo.g5 #geok0 { order: 5; flex: 0 0 124px; margin-right: 0; min-height: 44px; font-size: 11px; padding: 0 6px; }
+  /* the stretch / straighten buttons are taken out of the panel (their code stays, but nothing can reach it) */
+  #geowav, #gmk, #gpk, #geok0, #geopk { display: none !important; }
   #pgeo .pclose { position: absolute; right: 8px; bottom: 8px; margin: 0; }
   #editnav.ingeo { top: 16px; bottom: auto; right: 82px; left: auto; transform: none; background: transparent; border: 0; padding: 0; gap: 4px; }
   #editnav.ingeo b { min-width: 46px; font-size: 14px; } #editnav.ingeo button { min-width: 40px; padding: 0 8px; }
@@ -333,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v594</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v596</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -6237,13 +6239,13 @@
     });
     var inkRaf = 0, ov = $('inkov');
     function ringDraw(e) {      /* the eraser: a circle of its size follows the pencil (also while hovering), so that one sees what will be wiped */
-      if (!ink.on || !ink.eraser || !view) { ringClear(); return; }
-      try { fit(ov); var og = ov.getContext('2d'), rq = c.getBoundingClientRect(), dq = c.width / rq.width, x = (e.clientX - rq.left) * dq, y = (e.clientY - rq.top) * dq, r = ink.wEr * dq;
+      if (!ink.on || !(ink.eraser || ink.cover) || !view) { ringClear(); return; }
+      try { fit(ov); var og = ov.getContext('2d'), rq = c.getBoundingClientRect(), dq = c.width / rq.width, x = (e.clientX - rq.left) * dq, y = (e.clientY - rq.top) * dq, r = ink.eraser ? ink.wEr * dq : (inkW() * 5 / 10 * dq / (view.s0 || view.s)) * view.s / 2;      /* (the tape: half the width of the stroke it will lay) */
         og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); og.beginPath(); og.arc(x, y, r, 0, 6.2832); og.fillStyle = 'rgba(255,255,255,.35)'; og.fill(); og.lineWidth = 2 * dq; og.strokeStyle = 'rgba(60,60,60,.85)'; og.stroke(); ringOn = true; } catch (x2) {}
     }
     var ringOn = false;
     function ringClear() { if (!ringOn) return; ringOn = false; try { var og = ov.getContext('2d'); og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); } catch (x3) {} }
-    c.addEventListener('pointermove', function (e) { try { if (ink.on && ink.eraser && inkOn(e)) ringDraw(e); else ringClear(); } catch (x4) {} });
+    c.addEventListener('pointermove', function (e) { try { if (ink.on && (ink.eraser || (ink.cover && !ink.cur)) && inkOn(e)) ringDraw(e); else ringClear(); } catch (x4) {} });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { c.addEventListener(n, ringClear); });
     function inkRedraw() {                                                                  // while writing, only the stroke in progress is redrawn (on its own layer), once per frame: the page itself is not redrawn
       if (inkRaf) return; inkRaf = requestAnimationFrame(function () { inkRaf = 0; if (!ink.cur || ink.cur.erase || !view) return; fit(ov); var og = ov.getContext('2d'); og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, ov.width, ov.height); drawOne(og, ink.cur, view); });
