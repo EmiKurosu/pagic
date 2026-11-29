@@ -140,18 +140,18 @@
   /* edit panel as a horizontal bar along the top: the page can stand in the middle and as large as possible */
   #pgeo { left: 72px; right: 72px; top: 8px; width: auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; padding: 8px 10px; }
   #pgeo::before, #pgeo::after { content: ''; flex: 0 0 100%; height: 0; margin-top: -6px; }
-  #pgeo::before { order: 2; } #pgeo::after { order: 6; }
+  #pgeo::before { order: 4; } #pgeo::after { order: 7; }
   #gtop { position: static; display: contents; width: auto; }
   #pgeo > .gm:not([id]) { order: 1; flex: 0 0 auto; min-width: 204px; } #pgeo > .gm:not([id]) button { flex: 0 0 64px; width: 64px; min-width: 64px; min-height: 48px; } #pgeo .gm #dial { flex: 0 0 150px; width: 150px; } #dial { height: 48px; }
-  #gpk { order: 1; flex: 0 0 auto; min-width: 206px; } #gpk button { flex: 0 0 100px; width: 100px; min-width: 100px; min-height: 48px; }
-  #gmk { order: 3; flex: 1 1 190px; } #gmk button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; line-height: 1.25; text-align: left; }
-  #gtop .rot { order: 4; flex: 0 0 auto; width: auto; } #gtop .rot button { width: 50px; min-height: 48px; }
-  #gtop .gact { order: 5; flex: 2 1 300px; } #gtop .gact button { min-height: 48px; font-size: 12px; padding: 0 6px; }
-  #geohint { order: 7; flex: 1 1 240px; align-self: center; font-size: 12px; line-height: 1.3 !important; padding-right: 40px; }
-  #geopk, #geok0 { order: 8; flex: 0 0 190px; margin-right: 40px; }
+  #gpk { order: 2; flex: 0 0 auto; min-width: 186px; } #gpk button { flex: 0 0 90px; width: 90px; min-width: 90px; min-height: 48px; }
+  #gmk { order: 5; flex: 1 1 190px; } #gmk button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; line-height: 1.25; text-align: left; }
+  #gtop .rot { order: 3; flex: 0 0 auto; width: auto; } #gtop .rot button { width: 46px; min-width: 46px; min-height: 48px; padding: 0; }
+  #gtop .gact { order: 6; flex: 2 1 300px; } #gtop .gact button { min-height: 48px; font-size: 12px; padding: 0 6px; }
+  #geohint { order: 8; flex: 1 1 240px; align-self: center; font-size: 12px; line-height: 1.3 !important; padding-right: 40px; }
+  #geopk, #geok0 { order: 9; flex: 0 0 190px; margin-right: 40px; }
   #pgeo .pclose { position: absolute; right: 8px; bottom: 8px; margin: 0; }
   #editnav.ingeo { top: 16px; bottom: auto; right: 82px; left: auto; transform: none; background: transparent; border: 0; padding: 0; gap: 4px; }
-  #editnav.ingeo b { min-width: 58px; font-size: 15px; }
+  #editnav.ingeo b { min-width: 46px; font-size: 14px; } #editnav.ingeo button { min-width: 40px; padding: 0 8px; }
   #pgeo label { display: grid; gap: 2px; font-size: 14px; } #pgeo label span.row { display: flex; justify-content: space-between; } #pgeo input[type=range] { width: 100%; min-height: 28px; accent-color: var(--accent); }
   #pgeo button { min-height: 40px; font-size: 14px; padding: 0 10px; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.35); width: auto; }
   #pgeo .rot { display: flex; gap: 8px; } #pgeo .rot button { flex: 1; display: grid; place-items: center; }
@@ -329,7 +329,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v568</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v569</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2475,7 +2475,7 @@
     var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s0 = Math.min(viewW(c) / w, c.height / h) * (ed ? 0.84 : full ? 1 : 0.98);
     var m5c = viewW(c) * 0.645, m5y = 0, m5 = ed && gp;
     if (m5) {      /* while editing the page stands as big as possible without lying under the panel (left), the row of buttons (above) or the page switch (below) */
-      var fw5 = bw * 1.16, fh5 = bh * 1.16, W0 = viewW(c), H0 = c.height, pL = 0, pB = 0, tB = 0, bB = 0, cr0 = c.getBoundingClientRect();
+      var fw5 = bw * 1.07, fh5 = bh * 1.07, W0 = viewW(c), H0 = c.height, pL = 0, pB = 0, tB = 0, bB = 0, cr0 = c.getBoundingClientRect();
       try { var enE = $('editnav'); if (enE && !enE.hidden && !geoEdit()) { var er0 = enE.getBoundingClientRect(); if (er0.top > cr0.top + cr0.height / 2) bB = Math.max(0, (cr0.bottom - er0.top) * d + 4 * d); else tB = Math.max(0, (er0.bottom - cr0.top) * d + 4 * d); } } catch (eNv) {}
       try { var pgE = $('pgeo'); if (pgE && !pgE.hidden) { var pr0 = pgE.getBoundingClientRect(); pL = 0; pB = 0; tB = Math.max(tB, Math.min(H0 * 0.5, (pr0.bottom - cr0.top) * d + 4 * d)); } } catch (ePg) {}
       var sA = Math.min((W0 - pL - 3 * d) / fw5, (H0 - tB - bB) * 0.99 / fh5), sB = Math.min(W0 * 0.99 / fw5, (H0 - Math.max(pB, tB) - bB) * 0.99 / fh5);
