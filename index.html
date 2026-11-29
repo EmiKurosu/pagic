@@ -329,7 +329,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v584</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v587</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2370,8 +2370,8 @@
   function meshDrawW(g, src, r, v, N) {      // the wavy page: columns at the strips, rows along the staves (the rows follow the knots, so that every staff line is drawn as a straight line)
     var P = v.ww, n = P.n, ns = P.ka[0].length, bw = (r.x1 - r.x0), bh = (r.y1 - r.y0), cols = [], i, k, m;
     var hw = Math.max(bw, bh) * 0.75, hh = hw;      // (generous: the rotated page is always inside)
-    var lowQ = meshLow, stp = lowQ ? 3 : 1, xl = -hw, xr = hw; cols.push([xl, 0]); for (i = 0; i < n; i += stp) cols.push([P.x0 + i * P.dx, i]); if ((n - 1) % stp) cols.push([P.x0 + (n - 1) * P.dx, n - 1]); cols.push([xr, n - 1]);
-    var rowsOf = function (ci) { var K = P.ka[ci], rr = [-hh, K[0]]; for (var q = 1; q < K.length; q++) { var a = K[q - 1], b = K[q]; if (q % 2 === 0 && !lowQ) { for (var z = 1; z <= 3; z++) rr.push(a + (b - a) * z / 4); } rr.push(b); } rr.push(hh); return rr; };
+    var lowQ = meshLow, stp = lowQ ? 3 : 1, xl = -hw, xr = hw; cols.push([xl, 0]); var sub = (v.wz && v.wz.k && !lowQ) ? 4 : 1; for (i = 0; i < n; i += stp) { cols.push([P.x0 + i * P.dx, i]); if (sub > 1 && i + 1 < n) for (var sj = 1; sj < sub; sj++) cols.push([P.x0 + (i + sj / sub) * P.dx, i + sj / sub]); } if ((n - 1) % stp) cols.push([P.x0 + (n - 1) * P.dx, n - 1]); cols.push([xr, n - 1]);
+    var rowsOf = function (ci) { var K = P.ka[ci]; if (!K) { var c0 = Math.floor(ci), fr = ci - c0, Ka = P.ka[c0], Kb = P.ka[c0 + 1]; K = Ka.map(function (q, z) { return q + (Kb[z] - q) * fr; }); } var rr = [-hh, K[0]]; for (var q = 1; q < K.length; q++) { var a = K[q - 1], b = K[q]; if (q % 2 === 0 && !lowQ) { for (var z = 1; z <= 3; z++) rr.push(a + (b - a) * z / 4); } rr.push(b); } rr.push(hh); return rr; };
     var cs = v.cs, sn = v.sn, pcx = v.pcx, pcy = v.pcy, grid = [];
     for (m = 0; m < cols.length; m++) { var rw = rowsOf(cols[m][1]), col = []; for (k = 0; k < rw.length; k++) { var rx = cols[m][0], ry = rw[k], dnw = 1 - v.ka * rx - v.kb * ry; rx /= dnw; ry /= dnw; if (v.wz) { if (v.wz.xs) rx = xsUndo(v, rx, ry); if (v.wz.k) { var ikn = wkInv(v, rx, ry); rx = ikn[0]; ry = ikn[1]; }      /* (the wave rows are in the coordinates after the curl and the perspective) */ var rxp = rx, wq0; for (var itw = 0; itw < 8; itw++) rx = rxp - vWp(v, rx).h; wq0 = vWp(v, rx); ry = (ry - wq0.s) / (1 + wq0.e); } var x = pcx + cs * rx + sn * ry, y = pcy - sn * rx + cs * ry;      /* (the wave rows are in the coordinates after the curl: back to the picture first) */ col.push([x, y, vX(v, x, y), vY(v, x, y)]); } grid.push(col); }
     for (m = 0; m + 1 < grid.length; m++) for (k = 0; k + 1 < grid[m].length; k++) { var A = grid[m][k], B = grid[m + 1][k], C = grid[m][k + 1], D = grid[m + 1][k + 1]; meshTri(g, src, r, A, B, C); meshTri(g, src, r, D, C, B); }
@@ -5663,16 +5663,17 @@
     for (x = 0; x < W; x++) { var sm = 0; for (k = 0; k < 5; k++) { vals[k] = L[k][x] - (k - 2) * sp; var yy = Math.round(L[k][x]); sm += yy >= 0 && yy < H ? R[yy * W + x] : 0; } vals.sort(function (a, b) { return a - b; }); cen[x] = vals[2]; sup[x] = sm / 5; }
     return { c: cen, sup: sup };
   }
-  function wavFind(p, wprev, refine, noLoop) {      // finds the staves of the page and, for each strip of the page, where the five lines of every staff lie; returns the shifts that make them straight (or {err})
+  function wavFind(p, wprev, refine, noLoop, post) {      // finds the staves of the page and, for each strip of the page, where the five lines of every staff lie; returns the shifts that make them straight (or {err})
     var reg0 = pageRegion(p), im = reg0 && paSrc(reg0.img, p, true); if (!reg0 || !im) return { err: 'ページが読み込まれていません' };
     var gp = geo[p] || GZ, w0 = reg0.x1 - reg0.x0, h0 = reg0.y1 - reg0.y0, odd = (gp.q || 0) % 2 !== 0, bw = odd ? h0 : w0, bh = odd ? w0 : h0, pcx = (reg0.x0 + reg0.x1) / 2, pcy = (reg0.y0 + reg0.y1) / 2, th = ((gp.q || 0) * 90 + (gp.f || 0)) * Math.PI / 180;
     var sc = Math.min(1, 1500 / bw), W = Math.round(bw * sc), H = Math.round(bh * sc), cv = document.createElement('canvas'), vzA = null; cv.width = W; cv.height = H;
     var g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(sc, sc); g.rotate(th); g.translate(-pcx, -pcy);
-    if (wprev || gp.c || gp.d || gp.cs || gp.ds || gp.cx || gp.dx || gp.k || gp.xs || gp.h || gp.v) {      /* the staves are looked for on the picture as it is after the left / right edge curl was set (the wave correction comes after it) */
+    if (wprev || post || gp.c || gp.d || gp.cs || gp.ds || gp.cx || gp.dx || gp.k || (gp.lw && gp.lw.length) || gp.xs || gp.h || gp.v) {      /* the staves are looked for on the picture as it is after the left / right edge curl was set (the wave correction comes after it) */
       g.setTransform(1, 0, 0, 1, 0, 0);
       var vz = { s: sc, ox: W / 2 - (pcx - reg0.x0) * sc, oy: H / 2 - (pcy - reg0.y0) * sc, reg: reg0, cs: Math.cos(th), sn: Math.sin(th), pcx: pcx, pcy: pcy, ka: (gp.h || 0) / 100 * 0.35 / (bw / 2), kb: (gp.v || 0) / 100 * 0.35 / (bh / 2), cw: bw, ww: wprev ? wwPrepOf(wprev) : null,
         wz: (function () { var z = wzOf(gp, bw, bh); if (z) z.xs = refine ? (gp.xs || null) : null; return z; })() };
-      vzA = vz; meshDraw(g, im, reg0, vz, 28);
+      if (post) vz.ww = wwPrepOf(post);      /* (the picture as it is shown, with the wave: for looking at what is still crooked) */
+      vzA = vz; meshDraw(g, im, reg0, vz, vz.wz && vz.wz.k ? 44 : 28);      /* (as fine as on the screen, so that the staves are looked for on the very picture that is shown) */
     } else g.drawImage(im, reg0.x0, reg0.y0, w0, h0, reg0.x0, reg0.y0, w0, h0);
     var d = g.getImageData(0, 0, W, H).data, gray = new Uint8Array(W * H), hist = new Uint32Array(256), i, k, s, y, x;
     for (i = 0; i < W * H; i++) { var gv = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000 | 0; gray[i] = gv; hist[gv]++; }
@@ -6007,15 +6008,23 @@
     var sr = lwSt.sr && lwSt.sr.slice(), v0 = view, pg = shownPage, b = $('geopk'), t0 = b.textContent; if (!sr || !v0) return; b.disabled = true; b.textContent = _t('五線を探しています…');
     setTimeout(function () {
       try {
-        var r = wavFind(pg);
+          function wExt(w) {      /* one strip more at each end, the staves carried on in the direction they were going there (the picture's very edge curls most, and a shift that stops at the middle of the first strip leaves that last bit crooked) */
+            if (w.ext) return w; var dx = w.x[1] - w.x[0], n2 = w.x.length, X = [w.x[0] - dx].concat(w.x, [w.x[n2 - 1] + dx]), Y = w.Y.map(function (row) { var a0 = row[0] - 1.0 * (row[1] - row[0]), b0 = row[n2 - 1] + 1.0 * (row[n2 - 1] - row[n2 - 2]); return [a0].concat(row, [b0]); }); return Object.assign({}, w, { x: X, Y: Y, ext: 1 });
+          }
+        var r = wavFind(pg); if (r && r.w) r = { w: wExt(r.w) };
         if (!r || r.err || !r.w) toast(_t((r && r.err) || '五線が見つかりませんでした'));
         else {
           var px0 = (sr[0] - v0.ox) / v0.s + v0.reg.x0 - v0.pcx, px1 = (sr[2] - v0.ox) / v0.s + v0.reg.x0 - v0.pcx, py0 = (sr[1] - v0.oy) / v0.s + v0.reg.y0 - v0.pcy, py1 = (sr[3] - v0.oy) / v0.s + v0.reg.y0 - v0.pcy, fm = Math.max(0.15 * (px1 - px0), 3 * ((w0x(r.w)) || 0)) || 1;
           function w0x(w) { return w.x.length > 1 ? (w.x[w.x.length - 1] - w.x[0]) / (w.x.length - 1) : 0; }
-          var sm = function (e) { if (e <= 0) return 0; if (e >= fm) return 1; var z = e / fm; return z * z * (3 - 2 * z); }, w = r.w, n = w.x.length, ns = w.Y.length, g = geo[pg] || (geo[pg] = { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 }), old = g.w, same = old && old.Y && old.x && old.Y.length === ns && old.x.length === n, Y2 = [], cnt = 0, mxs = 0, k, i;
-          for (k = 0; k < ns; k++) { var row = [], hit = false, inc = false; for (i = 0; i < n; i++) if (w.x[i] > px0 && w.x[i] < px1 && w.Y[k][i] > py0 - w.h && w.Y[k][i] < py1 + w.h) inc = true;      /* (a staff counts when it runs through the region anywhere; its correction is then limited sideways only, because a curled staff may leave the region upwards or downwards) */
-            for (i = 0; i < n; i++) { var m = inc ? sm(Math.min(w.x[i] - px0, px1 - w.x[i]) + fm) : 0, dF = w.T[k] - w.Y[k][i], dO = same ? old.T[k] - old.Y[k][i] : 0; if (m > 0.5) { hit = true; mxs = Math.max(mxs, Math.abs(w.T[k] - w.Y[k][i])); } row.push(Math.round((w.T[k] - (dO * (1 - m) + dF * m)) * 100) / 100); } Y2.push(row); if (hit) cnt++; }
-          if (!cnt) toast(_t('この範囲に五線が見つかりませんでした')); else { g.w = Object.assign({}, w, { Y: Y2 }); delete adj[pg]; geoSave(); toast(_t('範囲内の五線を{n}段、まっすぐにしました（最大 {m} px 動かしました）').replace('{n}', cnt).replace('{m}', Math.round(mxs))); }
+          var sm = function (e) { if (e <= 0) return 0; if (e >= fm) return 1; var z = e / fm; return z * z * (3 - 2 * z); }, w = r.w, n = w.x.length, ns = w.Y.length, g = geo[pg] || (geo[pg] = { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 }), old = g.w && g.w.x && g.w.x.length > 2 ? wExt(g.w) : g.w, same = old && old.Y && old.x && old.Y.length === ns && old.x.length === n, Y2 = [], MM = [], cnt = 0, mxs = 0, k, i;
+          for (k = 0; k < ns; k++) { var row = [], mrow = [], hit = false, inc = false; for (i = 0; i < n; i++) if (w.x[i] > px0 && w.x[i] < px1 && w.Y[k][i] > py0 - w.h && w.Y[k][i] < py1 + w.h) inc = true;      /* (a staff counts when it runs through the region anywhere; its correction is then limited sideways only, because a curled staff may leave the region upwards or downwards) */
+            for (i = 0; i < n; i++) { var m = inc ? sm(Math.min(w.x[i] - px0, px1 - w.x[i]) + fm) : 0, dF = w.T[k] - w.Y[k][i], dO = same ? old.T[k] - old.Y[k][i] : 0; if (m > 0.5) { hit = true; mxs = Math.max(mxs, Math.abs(w.T[k] - w.Y[k][i])); } mrow.push(m); row.push(Math.round((w.T[k] - (dO * (1 - m) + dF * m)) * 100) / 100); } Y2.push(row); MM.push(mrow); if (hit) cnt++; }
+          if (!cnt) toast(_t('この範囲に五線が見つかりませんでした')); else { g.w = Object.assign({}, w, { Y: Y2 });
+            for (var pass = 0; pass < 2; pass++) {      /* what is still crooked on the picture as it is shown is looked for again, and taken out, inside the region */
+              try { var r2 = wavFind(pg, null, false, true, g.w); if (!r2 || !r2.w) break; var w2 = wExt(r2.w), cur = g.w, Yn = [], okm = w2.Y.length === ns; for (k = 0; okm && k < ns; k++) if (Math.abs(w2.T[k] - w.T[k]) > 2 * w.h) okm = false; if (!okm) break;
+                for (k = 0; k < ns; k++) { var rowN = []; for (i = 0; i < n; i++) rowN.push(Math.round((cur.Y[k][i] + MM[k][i] * (w2.Y[k][i] - w.T[k])) * 100) / 100); Yn.push(rowN); } g.w = Object.assign({}, w, { Y: Yn }); } catch (eP) { break; }
+            }
+            delete adj[pg]; geoSave(); toast(_t('範囲内の五線を{n}段、まっすぐにしました（最大 {m} px 動かしました）').replace('{n}', cnt).replace('{m}', Math.round(mxs))); }
         }
       } catch (e) { toast(_t('うねりを直せませんでした')); }
       b.disabled = false; b.textContent = t0; geoWavUI(); geoUI(); drawPage(null, 0);
