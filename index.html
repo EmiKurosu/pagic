@@ -142,8 +142,8 @@
   #pgeo::before, #pgeo::after { content: ''; flex: 0 0 100%; height: 0; margin-top: -6px; }
   #pgeo::before { order: 2; } #pgeo::after { order: 6; }
   #gtop { position: static; display: contents; width: auto; }
-  #pgeo > .gm:not([id]) { order: 1; flex: 0 0 auto; } #pgeo > .gm:not([id]) button { flex: 0 0 64px; min-height: 48px; } #pgeo .gm #dial { flex: 0 0 150px; } #dial { height: 48px; }
-  #gpk { order: 1; flex: 0 0 auto; } #gpk button { flex: 0 0 100px; min-height: 48px; }
+  #pgeo > .gm:not([id]) { order: 1; flex: 0 0 auto; min-width: 204px; } #pgeo > .gm:not([id]) button { flex: 0 0 64px; width: 64px; min-width: 64px; min-height: 48px; } #pgeo .gm #dial { flex: 0 0 150px; width: 150px; } #dial { height: 48px; }
+  #gpk { order: 1; flex: 0 0 auto; min-width: 206px; } #gpk button { flex: 0 0 100px; width: 100px; min-width: 100px; min-height: 48px; }
   #gmk { order: 3; flex: 1 1 190px; } #gmk button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; line-height: 1.25; text-align: left; }
   #gtop .rot { order: 4; flex: 0 0 auto; width: auto; } #gtop .rot button { width: 50px; min-height: 48px; }
   #gtop .gact { order: 5; flex: 2 1 300px; } #gtop .gact button { min-height: 48px; font-size: 12px; padding: 0 6px; }
@@ -329,7 +329,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v564</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v568</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2321,6 +2321,7 @@
   function xsH(v, rx, ry) {      /* the left and right ends of the staves are straightened: a sideways shift that is largest at the paper edge and fades away towards the middle; along the edge it follows the nodes (one per staff) and fades to nothing at the page corners */
     var q = v.wz && v.wz.xs; if (!q) return 0; var bw = v.cw || 1, hh = (v.wz.ch || 1) / 2, u = rx / bw + 0.5, l = Math.max(0, Math.min(1, 1 - u / 0.4)), r = Math.max(0, Math.min(1, 1 - (1 - u) / 0.4)), o = 0;
     var ip = function (N, y) { return xsIp(N, y, hh); };
+    if (q.xl !== undefined && q.xr !== undefined) { var wd = (q.xr - q.xl) || 1, wl = Math.max(0, Math.min(1, (q.xr - rx) / wd)); return ip(q.L, ry) * wl + ip(q.R, ry) * (1 - wl); }      /* (corner points set: the whole row is stretched sideways, by the amount needed at its left end fading evenly into the amount needed at its right end, so that both ends of every staff stand on the straight lines of the points) */
     if (l > 0) o += ip(q.L, ry) * l * l * (0.5 + 0.5 * l); if (r > 0) o += ip(q.R, ry) * r * r * (0.5 + 0.5 * r); return o; }
   function xsUndo(v, xp, yp) { if (!(v.wz && v.wz.xs)) return xp; var x0 = xp; for (var it = 0; it < 8; it++) xp = x0 - xsH(v, xp, yp); return xp; }
   function wkInv(v, xp, yp) { var x0 = xp, y0 = yp; for (var it = 0; it < 12; it++) { var dk = wkD(v, xp, yp); xp = x0 - dk[0]; yp = y0 - dk[1]; } return [xp, yp]; }
@@ -2493,7 +2494,7 @@
       if (!baseCv) {
         baseCv = baseNew(bk); baseCv.width = c.width; baseCv.height = c.height; var bg = baseCv.getContext('2d'); bg.imageSmoothingQuality = 'high';
         bg.save(); bg.beginPath(); bg.rect(ox, oy, w * s, h * s); bg.clip(); bg.fillStyle = pageTone(reg0.img, shownPage); bg.fillRect(ox, oy, w * s, h * s);
-        if (ka || kb || wz || view.ww) { bg.setTransform(1, 0, 0, 1, 0, 0); meshDraw(bg, paSrc(reg0.img, shownPage), reg0, view, wz ? (geoDial ? 14 : 28) : (geoDial ? 8 : 14)); }
+        if (ka || kb || wz || view.ww) { bg.setTransform(1, 0, 0, 1, 0, 0); meshDraw(bg, paSrc(reg0.img, shownPage), reg0, view, meshLow ? 10 : wz ? (geoDial ? 14 : 28) : (geoDial ? 8 : 14)); }
         else {
           bg.translate(ox - reg.x0 * s, oy - reg.y0 * s); bg.scale(s, s); bg.translate(pcx, pcy); bg.rotate(th); bg.translate(-pcx, -pcy);
           bg.drawImage(paSrc(reg0.img, shownPage), reg0.x0, reg0.y0, reg0.x1 - reg0.x0, reg0.y1 - reg0.y0, reg0.x0, reg0.y0, reg0.x1 - reg0.x0, reg0.y1 - reg0.y0); }
@@ -5806,10 +5807,11 @@
           for (i = 0; i < 3; i++) A[i][i] += 1e-9 + (i === 2 ? 1e-4 : 0);
           for (i = 0; i < 3; i++) { var pv = i; for (k = i + 1; k < 3; k++) if (Math.abs(A[k][i]) > Math.abs(A[pv][i])) pv = k; r = A[i]; A[i] = A[pv]; A[pv] = r; r = B[i]; B[i] = B[pv]; B[pv] = r; for (k = i + 1; k < 3; k++) { var fc = A[k][i] / A[i][i]; for (j = i; j < 3; j++) A[k][j] -= fc * A[i][j]; B[k] -= fc * B[i]; } }
           var co = [0, 0, 0]; for (i = 2; i >= 0; i--) { var sv = B[i]; for (j = i + 1; j < 3; j++) sv -= A[i][j] * co[j]; co[i] = sv / A[i][i]; } return function (y) { y /= bh; return co[0] + co[1] * y + co[2] * y * y; }; };
+        var pinXs = null; if (gp.k) { try { var Sq = psOf(gp, bw, bh), Kq = gp.k, fxq = function (ic) { return Sq[2 * ic] + Kq[2 * ic] * bw; }; var twQ = ((Sq[2] - Sq[0]) + (Sq[6] - Sq[4])) / 2, cxQ = (Sq[0] + Sq[2] + Sq[4] + Sq[6]) / 4; pinXs = [cxQ - twQ / 2, cxQ + twQ / 2]; if (!(pinXs[1] - pinXs[0] > 0.2 * bw)) pinXs = null; } catch (ePx) { pinXs = null; } }
         var nodesOf = function (pts, c0, c1, isL) {
           if (pts.length < 3) return null; (window.__bars = window.__bars || {})[isL ? 'L' : 'R'] = pts.map(function (a) { return [Math.round(a.y), Math.round(a.x * 10) / 10]; });
           var ln = function () { return 0; }, pinL = null;
-          if (gp.k) { try { var Sp = psOf(gp, bw, bh), Kp = gp.k, kaP = (gp.h || 0) / 100 * 0.35 / (bw / 2), kbP = (gp.v || 0) / 100 * 0.35 / (bh / 2), pq = [c0, c1].map(function (ic) { var fx0 = Sp[2 * ic] + Kp[2 * ic] * bw, fy0 = Sp[2 * ic + 1] + Kp[2 * ic + 1] * bh, dn0 = 1 + kaP * fx0 + kbP * fy0; return { x: fx0 / dn0, y: fy0 / dn0 }; }); pinL = pq; ln = function (y) { return pq[0].x + (y - pq[0].y) * (pq[1].x - pq[0].x) / ((pq[1].y - pq[0].y) || 1); }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight along the line through the two corner points (the corner points are then a straight edge too) */
+          if (gp.k) { try { var Sp = psOf(gp, bw, bh), twP = ((Sp[2] - Sp[0]) + (Sp[6] - Sp[4])) / 2, cxP = (Sp[0] + Sp[2] + Sp[4] + Sp[6]) / 4, xT = isL ? cxP - twP / 2 : cxP + twP / 2; pinL = [c0, c1]; ln = function () { return xT; }; } catch (ePn) { pinL = null; ln = function () { return 0; }; } }      /* the staff ends are made straight on the vertical edge of the rectangle that the four points are put on at the end (the corner points are then a straight edge too) */
           var rs = pts.map(function (a) { return a.x - ln(a.y); }), sr = rs.slice().sort(function (a, b) { return a - b; }), o = pinL ? 0 : sr[sr.length >> 1], N = [];
           for (var j = 0; j < pts.length; j++) { var dv = rs[j] - o; if (Math.abs(dv) > 0.22 * bw) continue; N.push([pts[j].y, Math.max(-0.22 * bw, Math.min(0.22 * bw, (refine && gp.xs ? xsIp(gp.xs[isL ? 'L' : 'R'], pts[j].y, bh / 2) : 0) - dv / pts[j].f))]); }
           N.sort(function (a, b) { return a[0] - b[0]; }); if (N.length < 3) return null;
@@ -5866,7 +5868,7 @@
             if (isL) { for (x = Math.round(0.006 * W); x < Math.round(0.45 * W); x++) if (good[x] && cs[Math.min(W, x + win)] - cs[x] >= 0.7 * win) { ex = x; break; } }
             else { for (x = Math.round(0.994 * W); x > Math.round(0.55 * W); x--) if (good[x] && cs[x + 1] - cs[Math.max(0, x + 1 - win)] >= 0.7 * win) { ex = x; break; } }
             if (ex < 0) continue; var Y = cn[ex], xp = (ex - W / 2) / sc, yp = (Y - H / 2) / sc; if (vzA.ww) yp = wwInv(vzA.ww, xp, yp); var den = 1 - vzA.ka * xp - vzA.kb * yp; xp /= den; yp /= den;
-            var u = xp / bw + 0.5, lq = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = lq * lq * (0.5 + 0.5 * lq); if (fv < 0.3) continue; pts.push({ x: xp, y: yp, f: fv });
+            var u = xp / bw + 0.5, lq = Math.max(0, 1 - (isL ? u : 1 - u) / 0.4), fv = lq * lq * (0.5 + 0.5 * lq); if (pinXs) { var wlq = Math.max(0, Math.min(1, (pinXs[1] - xp) / (pinXs[1] - pinXs[0]))); fv = isL ? wlq : 1 - wlq; } if (fv < 0.3) continue; pts.push({ x: xp, y: yp, f: fv });
           }
           if (pts.length >= 4) {      /* a staff whose end was taken from a note or a brace lies far from the others: it is dropped */
             var wt = pts.map(function () { return 1; }), fit, tol2 = 1.5 * sp / sc;
@@ -5876,7 +5878,7 @@
           if (pts.length < 4) return sideOld(XE, c0, c1, isL);
           return nodesOf(pts, c0, c1, isL);
         };
-        var NL = side(XA, 0, 2, true), NR = side(XB, 1, 3, false); if (NL || NR) xsNew = { L: NL || [], R: NR || [] };
+        var NL = side(XA, 0, 2, true), NR = side(XB, 1, 3, false); if (NL || NR) { xsNew = { L: NL || [], R: NR || [] }; if (pinXs) { xsNew.xl = pinXs[0]; xsNew.xr = pinXs[1]; } }
       }
     } catch (eXs) { xsNew = null; }
     if (xsNew) { var gx = geo[p] || (geo[p] = { q: 0, f: 0, l: 0, t: 0, r: 0, b: 0, v: 0, h: 0 }); gx.xs = xsNew; }
