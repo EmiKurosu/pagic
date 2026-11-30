@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v613</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v614</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4092,7 +4092,7 @@
       d.style.cssText = 'position:absolute;left:' + (m.fx * 100) + '%;top:' + (m.fy * 100) + '%;transform:translate(' + (-g.ax - pad) + 'px,' + (-g.ay - pad) + 'px);padding:' + pad + 'px;display:flex;align-items:center;opacity:1;touch-action:none;line-height:0;pointer-events:' + (rtTool && rtTool !== 'del' ? 'none' : 'auto');
       d.onclick = function (e) { e.stopPropagation(); if (rtTool === 'del') { W.rt.marks = W.rt.marks.filter(function (q) { return q.id !== m.id; }); rtSave(); rtShow(); rtRun(); rtSettings(); } };
       d.onpointerdown = function (e) {      // no tool chosen: drag the mark to move it; a tap without moving shows its name big
-        if (rtTool) return; e.preventDefault(); e.stopPropagation(); var r = $('rtimg').getBoundingClientRect(), moved = false; d.style.opacity = '1'; try { d.setPointerCapture(e.pointerId); } catch (x) {}
+        if (rtTool || window.__rtPinch) return; e.preventDefault(); e.stopPropagation(); var r = $('rtimg').getBoundingClientRect(), moved = false; d.style.opacity = '1'; try { d.setPointerCapture(e.pointerId); } catch (x) {}
         d.onpointermove = function (ev) { moved = true; m.fx = Math.min(1, Math.max(0, Math.round((ev.clientX - r.left) / r.width * 1000) / 1000)); m.fy = Math.min(1, Math.max(0, Math.round((ev.clientY - r.top) / r.height * 1000) / 1000)); d.style.left = (m.fx * 100) + '%'; d.style.top = (m.fy * 100) + '%'; };
         d.onpointerup = d.onpointercancel = function () { d.onpointermove = d.onpointerup = d.onpointercancel = null; d.style.opacity = '1'; if (moved) { rtSave(); rtShow(); rtRun(); rtSettings(); } else rtTip(m, rtName(m.k, m.n) + ' ' + (pas[m.id] || []).map(rtNo).join(''), mc, /^(sg|ds|dc|tc|cd)$/.test(m.k)); };
       };
@@ -4164,7 +4164,7 @@
     box.addEventListener('dragstart', function (e) { e.preventDefault(); }); box.addEventListener('contextmenu', function (e) { if (rtTool) e.preventDefault(); }); $('rtimg').draggable = false; box.style.webkitTouchCallout = 'none'; $('rtimg').style.webkitTouchCallout = 'none'; $('rtimg').style.webkitUserSelect = 'none'; $('rtimg').style.userSelect = 'none';      // (a long press on the picture must not start a picture drag / the iPad's save-picture menu)
     box.addEventListener('touchmove', function (e) { if (lp) e.preventDefault(); }, { passive: false });
     box.addEventListener('pointerdown', function (e) {
-      if (!rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt || lp) return;
+      if (!rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt || lp || window.__rtPinch) return;
       var r = $('rtimg').getBoundingClientRect(), best = null, bd = 36;
       rtMarks().forEach(function (m) { if (m.page !== rtPage) return; var dd = Math.hypot(e.clientX - (r.left + m.fx * r.width), e.clientY - (r.top + m.fy * r.height)); if (dd < bd) { bd = dd; best = m; } });
       if (!best) return;
@@ -4187,6 +4187,19 @@
         Array.prototype.forEach.call(box.querySelectorAll('.rtm'), function (d) { if (d._m === best) { el = d; d.style.opacity = '1'; d.style.outline = '2px solid #2a6df4'; d.style.borderRadius = '8px'; } });
       }, 450);
     });
+  })();
+  /* two fingers on the page of the marks screen: the page grows while the fingers spread (up to 4x) and goes back when they are lifted */
+  (function () {
+    var box = $('rtpg'), d0 = 0, on = false;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    box.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 2) return; on = true; window.__rtPinch = true; d0 = Math.max(10, dist(e.touches));
+      var r = box.getBoundingClientRect(), tr = box.style.transform; if (tr) { box.style.transform = ''; r = box.getBoundingClientRect(); box.style.transform = tr; }
+      box.style.transformOrigin = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left) + 'px ' + ((e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top) + 'px'; box.style.transition = 'none'; e.preventDefault();
+    }, { passive: false });
+    box.addEventListener('touchmove', function (e) { if (!on || e.touches.length < 2) return; e.preventDefault(); box.style.transform = 'scale(' + Math.min(4, Math.max(1, dist(e.touches) / d0)) + ')'; }, { passive: false });
+    function end(e) { if (!on || e.touches.length >= 2) return; on = false; box.style.transition = 'transform .15s'; box.style.transform = ''; window.__rtNoClick = Date.now(); setTimeout(function () { window.__rtPinch = false; }, 400); }
+    box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
   })();
   $('rtpg').addEventListener('click', function (e) {
     if (window.__rtNoClick && Date.now() - window.__rtNoClick < 500) return;
