@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v614</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v616</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4163,16 +4163,25 @@
     var lp = null, box = $('rtpg');
     box.addEventListener('dragstart', function (e) { e.preventDefault(); }); box.addEventListener('contextmenu', function (e) { if (rtTool) e.preventDefault(); }); $('rtimg').draggable = false; box.style.webkitTouchCallout = 'none'; $('rtimg').style.webkitTouchCallout = 'none'; $('rtimg').style.webkitUserSelect = 'none'; $('rtimg').style.userSelect = 'none';      // (a long press on the picture must not start a picture drag / the iPad's save-picture menu)
     box.addEventListener('touchmove', function (e) { if (lp) e.preventDefault(); }, { passive: false });
+    function hitMark(cx, cy) {
+      var r = $('rtimg').getBoundingClientRect(), best = null, bd = 1e9;
+      /* the mark is hit where it is DRAWN (its picture can be 100 px wide, far from its anchor point): the drawn box, a little enlarged, is tested first; the anchor point (36 px) is the second chance */
+      Array.prototype.forEach.call(box.querySelectorAll('.rtm'), function (d) { var m = d._m, q = d.getBoundingClientRect(), g = 14; if (!m || cx < q.left - g || cx > q.right + g || cy < q.top - g || cy > q.bottom + g) return; var dd = Math.hypot(cx - (q.left + q.right) / 2, cy - (q.top + q.bottom) / 2); if (dd < bd) { bd = dd; best = m; } });
+      if (!best) { bd = 36; rtMarks().forEach(function (m) { if (m.page !== rtPage) return; var dd = Math.hypot(cx - (r.left + m.fx * r.width), cy - (r.top + m.fy * r.height)); if (dd < bd) { bd = dd; best = m; } }); }
+      return best;
+    }
+    /* the Apple Pencil (and a mouse) has no long press: a drag that starts on a placed mark moves it at once; the page must not scroll under the pencil then */
+    box.addEventListener('touchstart', function (e) { var t = e.touches[0]; if (!t || e.touches.length !== 1 || t.touchType !== 'stylus' || !rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt) return; if (hitMark(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
     box.addEventListener('pointerdown', function (e) {
       if (!rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt || lp || window.__rtPinch) return;
-      var r = $('rtimg').getBoundingClientRect(), best = null, bd = 36;
-      rtMarks().forEach(function (m) { if (m.page !== rtPage) return; var dd = Math.hypot(e.clientX - (r.left + m.fx * r.width), e.clientY - (r.top + m.fy * r.height)); if (dd < bd) { bd = dd; best = m; } });
+      var best = hitMark(e.clientX, e.clientY);
       if (!best) return;
-      var x0 = e.clientX, y0 = e.clientY, pid = e.pointerId, tm = null, el = null;
+      var x0 = e.clientX, y0 = e.clientY, pid = e.pointerId, tm = null, el = null, imm = e.pointerType !== 'touch';      // pen / mouse: no waiting
       function cleanup() { clearTimeout(tm); box.removeEventListener('pointermove', onmv); box.removeEventListener('pointerup', onup); box.removeEventListener('pointercancel', onup); }
       function onmv(ev) {
         if (ev.pointerId !== pid) return;
-        if (!lp) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) cleanup(); return; }
+        if (!lp && imm && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 4) go();
+        if (!lp) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 18) cleanup(); return; }
         ev.preventDefault(); var rr = $('rtimg').getBoundingClientRect();
         best.fx = Math.min(1, Math.max(0, Math.round((ev.clientX - rr.left) / rr.width * 1000) / 1000)); best.fy = Math.min(1, Math.max(0, Math.round((ev.clientY - rr.top) / rr.height * 1000) / 1000));
         if (el) { el.style.left = (best.fx * 100) + '%'; el.style.top = (best.fy * 100) + '%'; }
@@ -4182,10 +4191,11 @@
         if (was) { window.__rtNoClick = Date.now(); try { box.releasePointerCapture(pid); } catch (x) {} rtSave(); rtShow(); rtRun(); rtSettings(); }
       }
       box.addEventListener('pointermove', onmv); box.addEventListener('pointerup', onup); box.addEventListener('pointercancel', onup);
-      tm = setTimeout(function () {
-        lp = best; try { box.setPointerCapture(pid); } catch (x) {} try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {}
+      function go() {
+        clearTimeout(tm); lp = best; try { box.setPointerCapture(pid); } catch (x) {} try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {}
         Array.prototype.forEach.call(box.querySelectorAll('.rtm'), function (d) { if (d._m === best) { el = d; d.style.opacity = '1'; d.style.outline = '2px solid #2a6df4'; d.style.borderRadius = '8px'; } });
-      }, 450);
+      }
+      tm = setTimeout(go, 450);
     });
   })();
   /* two fingers on the page of the marks screen: the page grows while the fingers spread (up to 4x) and goes back when they are lifted */
