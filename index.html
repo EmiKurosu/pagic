@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v606</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v612</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1215,13 +1215,17 @@
     return est - a0 >= 0.8 * (tg - a0);
   };
   PageTurner.prototype.displayedPage = function () { return this.runs[this.disp][2]; };
-  PageTurner.prototype._turn = function (t, kind, to, pos) { if (kind === 'resync' && Math.abs(to - this.disp) > 1 && this._noRepeat() && !(RELOC && t < (this.relocUntil || -1))) return null;      // no repeats in this piece: a jump over several pages cannot be real, it is the tracker being fooled by similar music, so the page stays
-  this.dr = null; this.pH = []; this.st = 0; this.dwell = 0; this.silS = 0; this.aheadS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; /* the time counted in the last bars of the page just left must not count for the next page */ this.anchorPos = kind === 'turn' ? this.runs[to][0] : pos; this.events.push({ t: t, kind: kind, from: this.disp, to: to, pos: pos }); this.disp = to; return kind; };
+  PageTurner.prototype._turn = function (t, kind, to, pos) { if (kind === 'resync' && this.silTurn && to === this.silTurn.from) this.silTurn = null; if (kind === 'resync' && Math.abs(to - this.disp) > 1 && this._noRepeat() && !(RELOC && t < (this.relocUntil || -1))) return null;      // no repeats in this piece: a jump over several pages cannot be real, it is the tracker being fooled by similar music, so the page stays
+  this.dr = null; this.pH = []; this.st = 0; this.dwell = 0; this.silS = 0; this.aheadS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; /* the time counted in the last bars of the page just left must not count for the next page */ this.anchorPos = kind === 'turn' ? this.runs[to][0] : pos; this.events.push({ t: t, kind: kind, from: this.disp, to: to, pos: pos }); if (kind === 'turn') this.silTurn = this._silNow ? { t: t, from: this.disp, pos: pos } : null; else this.silTurn = null; this.backS = 0; this.disp = to; return kind; };      // a turn made in silence (the player stopped near the end of the page) is remembered for a moment: see update()
   PageTurner.prototype._noRepeat = function () { if (this._nr === undefined) { var seen = {}, ok = true; this.runs.forEach(function (r) { if (seen[r[2]]) ok = false; seen[r[2]] = 1; }); this._nr = ok; } return this._nr; };
   PageTurner.prototype.update = function (t, pos, bps, conf, silent, match, rms) {
     if (this.unrec && this.unrec[this.disp]) return null;
     if (silent) this.silTot = (this.silTot || 0) + this.dt; else { if ((this.silTot || 0) >= 1) this.relocUntil = t + 25; this.silTot = 0; }      /* after a stop of 1 s or more the player may start again from another place: for 25 s such a jump (also back, also over several pages) needs only 4 s of clear evidence */
-    var reloc = RELOC && t < (this.relocUntil || -1);
+    var reloc = RELOC && t < (this.relocUntil || -1); this._silNow = silent;
+    if (this.silTurn) {      // the page was turned while the player was silent (he stopped near the end of the page, perhaps on purpose) and then he plays again from a place clearly BEFORE where he stopped: the tracker sits on the page just left, sure of itself, for 2 s -> back to that page (only within 40 s, only after a turn made in silence, so an ordinary performance never meets this)
+      var sT = this.silTurn; if (t - sT.t > 40 || this.disp !== sT.from + 1) this.silTurn = null;
+      else if (!silent) { var cB = this.runOf[Math.min(Math.max(Math.floor(pos), 0), this.order.length - 1)]; if (cB === sT.from && conf >= 0.85 && pos <= sT.pos - 0.3) this.backS = (this.backS || 0) + this.dt; else this.backS = 0; if (this.backS >= 2) return this._turn(t, 'resync', sT.from, pos); }
+    }
     if (this.disp === this.runs.length - 1 && this._noRepeat() && !reloc) return null;      // on the last page of a piece without repeats there is nowhere left to turn to: stay here, whatever the tracker believes
     if (this.slow && !silent) {      // is the tracker moving steadily (no jumps, confident) for a while?  then its place is believed even if the fixed-speed clock disagrees (the player is faster than the fixed speed)
       if (this.lp === undefined || Math.abs(pos - this.lp) > 0.7 || conf < 0.7) { this.sm0 = t; this.sp0 = pos; } this.lp = pos; this.smoothOk = t - this.sm0 >= 5 && pos - this.sp0 >= 0.8;
@@ -3704,7 +3708,7 @@
       $('lib').hidden = true; wopen(); $('wcopybox').hidden = true;
       W.redoId = e.id; $('wtitle').value = p.title || ''; store.getKey('mode:' + (p.title || '') + ':' + (p.nkey || p.order.length), function (mv) { if (W && W.redoId === e.id) $('wtempomode').value = mv === 'wide' ? 'wide' : 'single'; });
       W.imgs = p.images.map(function (d, i) { var r = p.rects && p.rects['p' + (i + 1)]; return { data: d, w: p.sizes[i].w, h: p.sizes[i].h, thumb: d, name: p.names && p.names[i] || ('p.' + (i + 1)), rect: r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null }; });
-      $('wapplybox').hidden = $('wapplybox1').hidden = false; W.srcSong = p; W.origReps = (p.rep && p.rep.items) ? JSON.parse(JSON.stringify(p.rep.items)) : [];
+      $('wapplybox').hidden = $('wapplybox1').hidden = false; W.srcSong = p; if (p.rt && p.rt.marks) { try { W.rt = JSON.parse(JSON.stringify(p.rt)); } catch (e) {} }      /* the numbered marks and the playing order that were saved with the song (data only: they are never drawn on the pages while playing) */ W.origReps = (p.rep && p.rep.items) ? JSON.parse(JSON.stringify(p.rep.items)) : [];
       if (p.rep && p.rep.items) W.reps = p.rep.items.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });
       else if (p.repMarks && p.repMarks.length) W.reps = p.repMarks.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // a song made without a recording keeps the positions of its marks (the times come with the recording)
       var ps = $('wpartsel'); ps.innerHTML = '';
@@ -3733,6 +3737,7 @@
       W.copyUD = {}; ['geo:', 'padj:'].forEach(function (pf) { store.getKey(pf + (p.title || '') + ':' + (p.nkey || p.order.length), function (v) { if (v && W) W.copyUD[pf] = v; }); });      // trimming / tilt and colour tone of the copied pages: given to the new song when it is made
       W.imgs = p.images.map(function (d, i) { var r = p.rects && p.rects['p' + (i + 1)]; return { data: d, w: p.sizes[i].w, h: p.sizes[i].h, thumb: d, name: p.names && p.names[i] || ('p.' + (i + 1)), rect: r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null }; });
       W.reps = ((p.rep && p.rep.items) || p.repMarks) ? ((p.rep && p.rep.items) || p.repMarks).map(function (r, i) { return { id: 'c' + Date.now().toString(36) + i, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }) : []; (function () { var src = (p.rep && p.rep.items) || p.repMarks || []; W.reps.forEach(function (r, i) { if (src[i] && src[i].chainFrom) { var j = -1; src.forEach(function (x, jj) { if (x.id === src[i].chainFrom) j = jj; }); if (j >= 0) r.chainFrom = W.reps[j].id; } }); })(); W.rev = {};
+      if (p.rt && p.rt.marks && !W.rt) { try { W.rt = JSON.parse(JSON.stringify(p.rt)); } catch (e) {} }
       if (!$('wtitle').value.trim()) $('wtitle').value = (p.title || '') + _t('（コピー）');
       store.getKey('mode:' + (p.title || '') + ':' + (p.nkey || p.order.length), function (mv) { if (W && !W.redoId) $('wtempomode').value = mv === 'wide' ? 'wide' : 'single'; });
       try { repSort(); } catch (e) {} wthumbs(); wcheck(); wreplist(); $('wcopysel').hidden = true;
@@ -4068,14 +4073,14 @@
     $('rtpgno').textContent = 'p.' + rtPage + ' / ' + W.imgs.length; var box = $('rtpg'); Array.prototype.slice.call(box.querySelectorAll('.rtm,.rtl,.rtt,.rtg')).forEach(function (e) { e.remove(); });
     var rkn = rtRank(rtMarks()), cols = rtColors(), pas = rtPasses();      // the small number to the right of a mark = its place in the order the app reads the marks (marks at the same spot share a number)
     rtMarks().forEach(function (m) {
-      if (m.page !== rtPage) return; var mc = cols[m.id] || '#555', g0 = rtGlyph(m.k, m.n, mc), SC = 1.7, g = { w: g0.w * SC, h: g0.h * SC, ax: g0.ax * SC, ay: g0.ay * SC, b: g0.b }, pad = 8, rd = rkn.pos[m.id] / 10, no = (pas[m.id] || []).map(rtNo).join(''), d = document.createElement('div'); d.className = 'rtm';
+      if (m.page !== rtPage) return; var mc = cols[m.id] || '#555', g0 = rtGlyph(m.k, m.n, mc), SC = 1.7, g = { w: g0.w * SC, h: g0.h * SC, ax: g0.ax * SC, ay: g0.ay * SC, b: g0.b }, pad = 8, rd = rkn.pos[m.id] / 10, no = (pas[m.id] || []).map(rtNo).join(''), d = document.createElement('div'); d.className = 'rtm'; d._m = m;
       d.innerHTML = '<svg width="' + g.w + '" height="' + g.h + '" viewBox="0 0 ' + g0.w + ' ' + g0.h + '" style="display:block;flex:none;overflow:visible">' + g.b + '</svg><span style="font:700 13px/1 Inter,sans-serif;white-space:nowrap;color:' + mc + ';margin-left:1px;align-self:flex-start;margin-top:-2px">' + no + '</span>';
-      d.style.cssText = 'position:absolute;left:' + (m.fx * 100) + '%;top:' + (m.fy * 100) + '%;transform:translate(' + (-g.ax - pad) + 'px,' + (-g.ay - pad) + 'px);padding:' + pad + 'px;display:flex;align-items:center;opacity:.6;touch-action:none;line-height:0;pointer-events:' + (rtTool && rtTool !== 'del' ? 'none' : 'auto');
+      d.style.cssText = 'position:absolute;left:' + (m.fx * 100) + '%;top:' + (m.fy * 100) + '%;transform:translate(' + (-g.ax - pad) + 'px,' + (-g.ay - pad) + 'px);padding:' + pad + 'px;display:flex;align-items:center;opacity:1;touch-action:none;line-height:0;pointer-events:' + (rtTool && rtTool !== 'del' ? 'none' : 'auto');
       d.onclick = function (e) { e.stopPropagation(); if (rtTool === 'del') { W.rt.marks = W.rt.marks.filter(function (q) { return q.id !== m.id; }); rtSave(); rtShow(); rtRun(); rtSettings(); } };
       d.onpointerdown = function (e) {      // no tool chosen: drag the mark to move it; a tap without moving shows its name big
         if (rtTool) return; e.preventDefault(); e.stopPropagation(); var r = $('rtimg').getBoundingClientRect(), moved = false; d.style.opacity = '1'; try { d.setPointerCapture(e.pointerId); } catch (x) {}
         d.onpointermove = function (ev) { moved = true; m.fx = Math.min(1, Math.max(0, Math.round((ev.clientX - r.left) / r.width * 1000) / 1000)); m.fy = Math.min(1, Math.max(0, Math.round((ev.clientY - r.top) / r.height * 1000) / 1000)); d.style.left = (m.fx * 100) + '%'; d.style.top = (m.fy * 100) + '%'; };
-        d.onpointerup = d.onpointercancel = function () { d.onpointermove = d.onpointerup = d.onpointercancel = null; d.style.opacity = '.6'; if (moved) { rtSave(); rtShow(); rtRun(); rtSettings(); } else rtTip(m, rtName(m.k, m.n) + ' ' + (pas[m.id] || []).map(rtNo).join(''), mc, /^(sg|ds|dc|tc|cd)$/.test(m.k)); };
+        d.onpointerup = d.onpointercancel = function () { d.onpointermove = d.onpointerup = d.onpointercancel = null; d.style.opacity = '1'; if (moved) { rtSave(); rtShow(); rtRun(); rtSettings(); } else rtTip(m, rtName(m.k, m.n) + ' ' + (pas[m.id] || []).map(rtNo).join(''), mc, /^(sg|ds|dc|tc|cd)$/.test(m.k)); };
       };
       box.appendChild(d); });
     var pbs = W.rt.bars && W.rt.bars[rtPage], barTool = rtTool && rtTool.charAt(0) === 'b';
@@ -4139,7 +4144,38 @@
     rtToolUi();
   }
   function rtToolUi() { Array.prototype.forEach.call($('rttools').children, function (b, i) { var t = RT_TOOLS[i], on = t[0] === 'del' ? rtTool === 'del' : rtTool === t[0] + ':' + t[1]; b.classList.toggle('sel', on); b.style.outline = on ? '3px solid #2a5bd7' : ''; }); $('rttoolnote').textContent = !rtTool ? '上のボタンを押してから、楽譜をタップして置きます（印の右の数字は、通る順番）' : rtTool === 'del' ? '消したい印をタップ' : rtTool === 'badd:0' ? '小節線を足したい場所を、楽譜でタップ' : rtTool === 'bdel:0' ? '消したい小節線をタップ' : rtTool === 'bpen:0' ? 'ペン（または指）で、小節線を上から下へ、引いてください。五線2つ分を、上から下まで（ほかの段の小節線の上に引くと、その段に足されます）' : rtTool === 'bfix:0' ? '青い丸を上下にドラッグして、段の上と下を合わせてください（小節線は、段の中の五線に引かれます）。小節線も、横にドラッグして動かせます' : rtTool === 'bsplit:0' ? '分けたい高さを、段の中でタップ' : rtTool === 'bjoin:0' ? 'つなげたい二つの段の間（Primo と Secondo の間）をタップ' : 'この印を置く場所を、楽譜でタップ'; }
+  /* a mark that is already placed can be moved with a long press (about half a second without moving the finger), also while a mark tool is chosen: the marks are often on top of notes and have to be nudged aside */
+  (function () {
+    var lp = null, box = $('rtpg');
+    box.addEventListener('dragstart', function (e) { e.preventDefault(); }); box.addEventListener('contextmenu', function (e) { if (rtTool) e.preventDefault(); }); $('rtimg').draggable = false; box.style.webkitTouchCallout = 'none'; $('rtimg').style.webkitTouchCallout = 'none'; $('rtimg').style.webkitUserSelect = 'none'; $('rtimg').style.userSelect = 'none';      // (a long press on the picture must not start a picture drag / the iPad's save-picture menu)
+    box.addEventListener('touchmove', function (e) { if (lp) e.preventDefault(); }, { passive: false });
+    box.addEventListener('pointerdown', function (e) {
+      if (!rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt || lp) return;
+      var r = $('rtimg').getBoundingClientRect(), best = null, bd = 36;
+      rtMarks().forEach(function (m) { if (m.page !== rtPage) return; var dd = Math.hypot(e.clientX - (r.left + m.fx * r.width), e.clientY - (r.top + m.fy * r.height)); if (dd < bd) { bd = dd; best = m; } });
+      if (!best) return;
+      var x0 = e.clientX, y0 = e.clientY, pid = e.pointerId, tm = null, el = null;
+      function cleanup() { clearTimeout(tm); box.removeEventListener('pointermove', onmv); box.removeEventListener('pointerup', onup); box.removeEventListener('pointercancel', onup); }
+      function onmv(ev) {
+        if (ev.pointerId !== pid) return;
+        if (!lp) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) cleanup(); return; }
+        ev.preventDefault(); var rr = $('rtimg').getBoundingClientRect();
+        best.fx = Math.min(1, Math.max(0, Math.round((ev.clientX - rr.left) / rr.width * 1000) / 1000)); best.fy = Math.min(1, Math.max(0, Math.round((ev.clientY - rr.top) / rr.height * 1000) / 1000));
+        if (el) { el.style.left = (best.fx * 100) + '%'; el.style.top = (best.fy * 100) + '%'; }
+      }
+      function onup(ev) {
+        if (ev.pointerId !== pid) return; var was = lp; cleanup(); lp = null;
+        if (was) { window.__rtNoClick = Date.now(); try { box.releasePointerCapture(pid); } catch (x) {} rtSave(); rtShow(); rtRun(); rtSettings(); }
+      }
+      box.addEventListener('pointermove', onmv); box.addEventListener('pointerup', onup); box.addEventListener('pointercancel', onup);
+      tm = setTimeout(function () {
+        lp = best; try { box.setPointerCapture(pid); } catch (x) {} try { if (navigator.vibrate) navigator.vibrate(15); } catch (x) {}
+        Array.prototype.forEach.call(box.querySelectorAll('.rtm'), function (d) { if (d._m === best) { el = d; d.style.opacity = '1'; d.style.outline = '2px solid #2a6df4'; d.style.borderRadius = '8px'; } });
+      }, 450);
+    });
+  })();
   $('rtpg').addEventListener('click', function (e) {
+    if (window.__rtNoClick && Date.now() - window.__rtNoClick < 500) return;
     if (!rtTool || rtTool === 'del' || rtTool === 'bdel:0' || rtTool === 'bfix:0' || rtTool === 'bpen:0' || e.target.className === 'rtm' || e.target.className === 'rtg') return; var r = $('rtimg').getBoundingClientRect(), k = rtTool.split(':');
     var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height; if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return;
     if (k[0] === 'badd') { rtAddBar(fx, fy); return; }
@@ -5346,7 +5382,8 @@
           frames: frames, rms: rmsA, frameSec: ex.hop / W.sr, t0: ex.nfft / 2 / W.sr, marks: marks, title: $('wtitle').value.trim() || _t('新しい曲'),
           images: W.imgs.map(function (i) { return i.data; }), sizes: W.imgs.map(function (i) { return { w: i.w, h: i.h }; }), firstBars: W.imgs.map(function (i) { return i.rect; }),
           repeats: reps
-        }); p.names = W.imgs.map(function (i) { return i.name || ''; }); if (W.noRecNew) { p.recPg = []; if (W.keepMarks && W.keepMarks.length) p.repMarks = W.keepMarks; } else if (W.srcSong && W.srcSong.recPg && partKd) { var rg = W.srcSong.recPg.filter(function (x) { return x !== partKd; }); if (partKd && W.pageFull !== false) rg.push(partKd); p.recPg = rg.sort(function (x, y) { return x - y; }); } if (partKd) { var rp0 = (W.srcSong && W.srcSong.redoPg || []).filter(function (x) { return x !== partKd; }); rp0.push(partKd); p.redoPg = rp0; } else if (W.srcSong && W.srcSong.redoPg) p.redoPg = W.srcSong.redoPg.slice();      /* pages re-learned from the player's own playing */
+        }); p.names = W.imgs.map(function (i) { return i.name || ''; }); try { if (W.rt && W.rt.marks && W.rt.marks.length) p.rt = JSON.parse(JSON.stringify(W.rt)); } catch (e) {}      /* numbered marks + bars + order settings: saved as data with the song */
+        if (W.noRecNew) { p.recPg = []; if (W.keepMarks && W.keepMarks.length) p.repMarks = W.keepMarks; } else if (W.srcSong && W.srcSong.recPg && partKd) { var rg = W.srcSong.recPg.filter(function (x) { return x !== partKd; }); if (partKd && W.pageFull !== false) rg.push(partKd); p.recPg = rg.sort(function (x, y) { return x - y; }); } if (partKd) { var rp0 = (W.srcSong && W.srcSong.redoPg || []).filter(function (x) { return x !== partKd; }); rp0.push(partKd); p.redoPg = rp0; } else if (W.srcSong && W.srcSong.redoPg) p.redoPg = W.srcSong.redoPg.slice();      /* pages re-learned from the player's own playing */
         var contW = function () {
           var text = JSON.stringify(p), oldId = W.redoId, dId = W.draftId, cud = W.copyUD; clearTimeout(draftT); wclose();
           if (dId) { lib = lib.filter(function (x) { return x.id !== dId; }); store.delKey('song:' + dId); libSave(); }
