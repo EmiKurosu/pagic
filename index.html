@@ -335,7 +335,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v616</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v617</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4154,7 +4154,7 @@
   function rtNextN(k) { var used = {}; rtMarks().forEach(function (m) { if (m.k === k) used[m.n] = true; }); var n = 1; while (used[n]) n++; return Math.min(n, 10); }      // the first Segno / Coda / D.S. / to Coda you put gets I, the next II, ... (the smallest number not used yet)
   function rtTools() {
     var box = $('rttools'); box.innerHTML = '';
-    RT_TOOLS.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; if (rtIcon(t[0])) b.innerHTML = rtIcon(t[0]); else b.textContent = t[2]; b.dataset.k = t[0] + t[1]; b.style.cssText = 'min-height:40px;padding:0 10px;font-size:15px'; b.onclick = function () { if (t[0] === 'bdet') { rtDetectBars(); return; } if (t[0] === 'bshow') { W.rt.showBars = !W.rt.showBars; rtSave(); rtShow(); return; } var tk = t[0] === 'del' ? 'del' : t[0] + ':' + t[1]; var stamp = t[0] !== 'del' && t[0].charAt(0) !== 'b'; rtTool = (rtTool === tk && !stamp) ? null : tk; if (stamp) $('rttoolnote').textContent = t[2] + '：楽譜をタップして置きます。続けて、何か所でも置けます（ボタンをもう一度押す必要はありません）。'; rtToolUi(); rtShow(); }; box.appendChild(b); });
+    RT_TOOLS.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; if (rtIcon(t[0])) b.innerHTML = rtIcon(t[0]); else b.textContent = t[2]; b.dataset.k = t[0] + t[1]; b.style.cssText = 'min-height:40px;padding:0 10px;font-size:15px'; b.onclick = function () { if (t[0] === 'bdet') { rtDetectBars(); return; } if (t[0] === 'bshow') { W.rt.showBars = !W.rt.showBars; rtSave(); rtShow(); return; } var tk = t[0] === 'del' ? 'del' : t[0] + ':' + t[1]; var stamp = t[0] !== 'del' && t[0].charAt(0) !== 'b'; rtTool = (rtTool === tk) ? null : tk; if (stamp) $('rttoolnote').textContent = t[2] + '：楽譜をタップして置きます。続けて、何か所でも置けます（ボタンをもう一度押す必要はありません）。'; rtToolUi(); rtShow(); }; box.appendChild(b); });
     rtToolUi();
   }
   function rtToolUi() { Array.prototype.forEach.call($('rttools').children, function (b, i) { var t = RT_TOOLS[i], on = t[0] === 'del' ? rtTool === 'del' : rtTool === t[0] + ':' + t[1]; b.classList.toggle('sel', on); b.style.outline = on ? '3px solid #2a5bd7' : ''; }); $('rttoolnote').textContent = !rtTool ? '上のボタンを押してから、楽譜をタップして置きます（印の右の数字は、通る順番）' : rtTool === 'del' ? '消したい印をタップ' : rtTool === 'badd:0' ? '小節線を足したい場所を、楽譜でタップ' : rtTool === 'bdel:0' ? '消したい小節線をタップ' : rtTool === 'bpen:0' ? 'ペン（または指）で、小節線を上から下へ、引いてください。五線2つ分を、上から下まで（ほかの段の小節線の上に引くと、その段に足されます）' : rtTool === 'bfix:0' ? '青い丸を上下にドラッグして、段の上と下を合わせてください（小節線は、段の中の五線に引かれます）。小節線も、横にドラッグして動かせます' : rtTool === 'bsplit:0' ? '分けたい高さを、段の中でタップ' : rtTool === 'bjoin:0' ? 'つなげたい二つの段の間（Primo と Secondo の間）をタップ' : 'この印を置く場所を、楽譜でタップ'; }
@@ -4171,9 +4171,9 @@
       return best;
     }
     /* the Apple Pencil (and a mouse) has no long press: a drag that starts on a placed mark moves it at once; the page must not scroll under the pencil then */
-    box.addEventListener('touchstart', function (e) { var t = e.touches[0]; if (!t || e.touches.length !== 1 || t.touchType !== 'stylus' || !rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt) return; if (hitMark(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
+    box.addEventListener('touchstart', function (e) { var t = e.touches[0]; if (!t || e.touches.length !== 1 || t.touchType !== 'stylus' || !rtTool || rtTool === 'del' || rtTool === 'bpen:0' || rtTool === 'bfix:0' || !W || !W.rt) return; if (hitMark(t.clientX, t.clientY)) e.preventDefault(); }, { passive: false });
     box.addEventListener('pointerdown', function (e) {
-      if (!rtTool || rtTool === 'del' || rtTool.charAt(0) === 'b' || !W || !W.rt || lp || window.__rtPinch) return;
+      if (!rtTool || rtTool === 'del' || rtTool === 'bpen:0' || rtTool === 'bfix:0' || !W || !W.rt || lp || window.__rtPinch) return;
       var best = hitMark(e.clientX, e.clientY);
       if (!best) return;
       var x0 = e.clientX, y0 = e.clientY, pid = e.pointerId, tm = null, el = null, imm = e.pointerType !== 'touch';      // pen / mouse: no waiting
