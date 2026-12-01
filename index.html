@@ -327,7 +327,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v659</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v660</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5096,7 +5096,7 @@
     var d = [], j; for (j = 0; j + 1 < N; j++) if (T[j + 1] > T[j]) d.push(T[j + 1] - T[j]); d.sort(function (a, b) { return a - b; }); var med = d.length ? d[d.length >> 1] : 1.5, rec = W.dur || (T[N - 1] + med);
     var tm = []; for (j = 0; j < N; j++) tm.push([T[j], j + 1 < N ? T[j + 1] : Math.min(rec, T[N - 1] + med)]);
     var seen = {}, seq = [], q = 0;
-    P.plan.forEach(function (sg) { sg.list.forEach(function (bi) { var a, b; if (sg.dup) { var s0 = seen[bi]; if (!s0) return; a = s0[0]; b = s0[1]; } else { if (q >= N) return; a = tm[q][0]; b = tm[q][1]; seen[bi] = [a, b]; q++; } seq.push({ a: a, b: b, page: P.bars[bi].page }); }); });
+    P.plan.forEach(function (sg) { sg.list.forEach(function (bi) { var a, b; if (sg.dup) { var s0 = seen[bi]; if (!s0) return; a = s0[0]; b = s0[1]; } else { if (q >= N) return; a = tm[q][0]; b = tm[q][1]; seen[bi] = [a, b]; q++; } seq.push({ a: a, b: b, page: wbtShownPage(P.bars[bi]) }); }); });
     if (!seq.length || q !== N) return null;
     var groups = [], g = null; seq.forEach(function (x) { if (g && g.page === x.page && Math.abs(x.a - g.b) < 1e-6) { g.b = x.b; g.bars.push(x); } else { g = { page: x.page, a: x.a, b: x.b, bars: [x] }; groups.push(g); } });
     var pieces = []; groups.forEach(function (gr) { var n = gr.bars.length;
@@ -5104,6 +5104,10 @@
       else if (n === 2) { pieces.push({ a: gr.bars[0].a, b: gr.bars[1].a, page: gr.page, role: 'b' }); pieces.push({ a: gr.bars[1].a, b: gr.b, page: gr.page, role: 'c' }); }
       else pieces.push({ a: gr.a, b: gr.b, page: gr.page, role: 'c' }); });
     return { pieces: pieces, barSec: med };
+  }
+  function wbtShownPage(b) {      // a bar that was pasted onto another page (a bar of the 3rd ending, say) is read on that page: the page it came from is shown only when other bars of it are played
+    var r = null; (W.ins || []).forEach(function (it) { if (r || it.sp !== b.page || !it.r) return; var cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; if (cx >= it.r.x0 - 0.01 && cx <= it.r.x1 + 0.01 && cy >= it.r.y0 - 0.01 && cy <= it.r.y1 + 0.01) r = it.dp; });
+    return r || b.page;
   }
   function wbtNew() { return { times: [wbtOnset()] }; }
   function wbtShow() {
@@ -6126,7 +6130,7 @@
       window.__insCalcD(sd, dd, it.r).then(function (r) {
         if (my !== insGen) return; if (!r) { next(); return; }
         var cv = r.mk(it.mode), url = cv.toDataURL('image/jpeg', 0.92), im = new Image();
-        im.onload = function () { if (my !== insGen) return; cur[it.dp] = url; var pf = insComp[it.dp] && insComp[it.dp].f, mf = r.map(it.mode); insComp[it.dp] = { img: im, w: cv.width, h: cv.height, f: pf ? function (a, b) { var q = pf(a, b); return mf(q[0], q[1]); } : mf }; if (it.dp === it.sp + 1) insSkip[it.sp] = it.dp; insPatch(); try { drawPage(null, 0); } catch (e) {} next(); };
+        im.onload = function () { if (my !== insGen) return; cur[it.dp] = url; var pf = insComp[it.dp] && insComp[it.dp].f, mf = r.map(it.mode); insComp[it.dp] = { img: im, w: cv.width, h: cv.height, f: pf ? function (a, b) { var q = pf(a, b); return mf(q[0], q[1]); } : mf }; insPatch(); try { drawPage(null, 0); } catch (e) {} next(); };
         im.src = url;
       }).catch(function () { next(); });
     })();
