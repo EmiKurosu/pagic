@@ -337,7 +337,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v636</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v638</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5730,7 +5730,7 @@
   }
   var PA_BLK = 400000, PA_PX = 45e6;      // the adjusted picture is made in blocks of about 0.3 million pixels so that, in the background, the screen can still be touched in between
   function paPut(key, cv) {      // keep the adjusted pictures of the pages (about 180 MB at most; at least the last five); the one used last stays longest
-    for (var q = paCache.length - 1; q >= 0; q--) if (paCache[q].key === key) paCache.splice(q, 1);
+    var ip = key.split('|')[0] + '|'; for (var q = paCache.length - 1; q >= 0; q--) if (paCache[q].key === key || paCache[q].key.indexOf(ip) === 0) { var ol = paCache.splice(q, 1)[0]; if (ol.cv !== cv) ol.cv.width = ol.cv.height = 1; }      // an older version of the same page (an earlier slider position) is dropped at once, so that it cannot push the other pages out
     paCache.push({ key: key, cv: cv }); var tot = 0, c0; for (c0 = 0; c0 < paCache.length; c0++) tot += paCache[c0].cv.width * paCache[c0].cv.height;
     while (paCache.length > 16 || (paCache.length > 5 && tot > PA_PX)) { var po = paCache.shift(); tot -= po.cv.width * po.cv.height; po.cv.width = po.cv.height = 1; }
   }
@@ -6369,10 +6369,32 @@
   var paRaf = 0;
   ['b', 'c', 't'].forEach(function (k) {
     $('padj' + k).oninput = function () {
-      var a = pa[shownPage] = pa[shownPage] || { b: 0, c: 0, t: 0 }; a[k] = +this.value; paUI(); paSave();
-      if (!paRaf) paRaf = requestAnimationFrame(function () { paRaf = 0; paSync = true; try { drawPage(null, 0); } finally { paSync = false; } });
+      var a = pa[shownPage] = pa[shownPage] || { b: 0, c: 0, t: 0 }; if (!paDrag) paDrag = { p: shownPage, b: a.b || 0, c: a.c || 0, t: a.t || 0 };
+      a[k] = +this.value; paUI(); paSave(); paFx(a);
+      clearTimeout(paRaf); paRaf = setTimeout(paFxEnd, 220);
     };
   });
+  /* while a slider is moved the picture on the screen is only changed by a light filter (the GPU does it, so it follows the finger); the real picture is made once, when the slider rests */
+  var paDrag = null;
+  function paFxEl() {
+    var e = document.getElementById('pafx'); if (e) return e;
+    var d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    d.innerHTML = '<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg"><filter id="pafx" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feComponentTransfer><feFuncR type="linear" slope="1" intercept="0"/><feFuncG type="linear" slope="1" intercept="0"/><feFuncB type="linear" slope="1" intercept="0"/></feComponentTransfer></filter></svg>';
+    document.body.appendChild(d); return document.getElementById('pafx');
+  }
+  function paFx(a) {
+    try {
+      var f = paFxEl(), fn = f.querySelectorAll('feComponentTransfer > *'), k0 = 1 + paDrag.c / 70, k1 = 1 + a.c / 70, o0 = paDrag.b * 1.6, o1 = a.b * 1.6, s = k1 / k0;
+      var t0 = [paDrag.t * 0.9, paDrag.t * 0.1, -paDrag.t * 0.9], t1 = [a.t * 0.9, a.t * 0.1, -a.t * 0.9];
+      for (var ch = 0; ch < 3; ch++) { fn[ch].setAttribute('slope', s); fn[ch].setAttribute('intercept', ((128 + o1 + t1[ch]) - s * (128 + o0 + t0[ch])) / 255); }
+      $('page').style.filter = 'url(#pafx)';
+    } catch (e) {}
+  }
+  function paFxEnd() {
+    paRaf = 0; var was = paDrag; paDrag = null; if (!was) return;
+    paSync = true; try { drawPage(null, 0); } finally { paSync = false; }
+    $('page').style.filter = '';
+  }
   $('padjx').onclick = function () { $('padj').hidden = true; paUI(); drawPage(null, 0); }; $('pgeox').onclick = function () { $('pgeo').hidden = true; geoUI(); paUI(); drawPage(null, 0); };
   $('adjt').onclick = function () { $('padj').hidden = !$('padj').hidden; $('pgeo').hidden = true; paUI(); geoUI(); drawPage(null, 0); };
   $('padjreset').onclick = function () { delete pa[shownPage]; paUI(); paSave(); drawPage(null, 0); };
