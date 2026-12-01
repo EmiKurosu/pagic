@@ -137,22 +137,11 @@
   #pgeo .gm #dial { flex: 2 1 0; min-width: 0; } #dial { position: relative; height: 58px; touch-action: none; border-radius: 10px; background: rgba(255,255,255,.08); } #dial canvas { width: 100%; height: 100%; display: block; } #dial b { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font-size: 14px; pointer-events: none; }
   #gtop { position: absolute; top: 0; left: calc(100% + 10px); display: grid; gap: 8px; width: 380px; } #gtop .rot { width: 270px; } #gtop .gact { display: flex; gap: 8px; align-items: stretch; } #gtop .gact button { flex: 1 1 0; min-width: 0; min-height: 52px; line-height: 1.25; } #gtop .gact button[hidden] { display: none; } #pgeo #gtop button { background: rgb(52,57,67); border-color: rgba(255,255,255,.35); }
   #pgeo { position: absolute; top: 8px; left: 76px; z-index: 4; width: 270px; background: rgba(31,35,43,.94); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
-  /* edit panel as a horizontal bar along the top: the page can stand in the middle and as large as possible */
-  #pgeo { left: 72px; right: 72px; top: 8px; width: auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; padding: 8px 10px; }
-  #pgeo::before, #pgeo::after { content: ''; flex: 0 0 100%; height: 0; margin-top: -6px; }
-  #pgeo::before { order: 4; } #pgeo::after { order: 7; }
-  #gtop { position: static; display: contents; width: auto; }
-  #pgeo > .gm:not([id]) { order: 1; flex: 0 0 auto; min-width: 204px; } #pgeo > .gm:not([id]) button { flex: 0 0 64px; width: 64px; min-width: 64px; min-height: 48px; } #pgeo .gm #dial { flex: 0 0 150px; width: 150px; } #dial { height: 48px; }
-  #gpk { order: 5; flex: 1 1 100%; } #gpk button { flex: 1 1 0; min-height: 44px; }
-  #gmk { order: 5; flex: 1 1 190px; } #gmk button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; line-height: 1.25; text-align: left; }
-  #gtop .rot { order: 3; flex: 0 0 auto; width: auto; } #gtop .rot button { width: 46px; min-width: 46px; min-height: 48px; padding: 0; }
-  #gtop .gact { order: 6; flex: 2 1 300px; } #gtop .gact button { min-height: 48px; font-size: 12px; padding: 0 6px; }
-  #geohint { order: 8; flex: 1 1 240px; align-self: center; font-size: 12px; line-height: 1.3 !important; padding-right: 40px; }
-  #geopk, #geok0 { order: 9; flex: 0 0 190px; margin-right: 40px; }
-  /* stretch mode: three rows only (tools + resets / stretch kinds / hint + buttons) */
-  #pgeo.g5::after { display: none; } #pgeo.g5 #gtop .gact { order: 3; flex: 1 1 150px; margin-right: 150px; gap: 4px; } #pgeo.g5 #gtop .gact button { min-height: 48px; font-size: 11px; }
-  #pgeo.g5 #gmk { order: 5; flex: 0 0 128px; } #pgeo.g5 #gmk button { min-height: 44px; } #pgeo.g5 #gpk { order: 5; flex: 1 1 300px; } #pgeo.g5 #gpk button { min-height: 44px; font-size: 12px; }
-  #pgeo.g5 #geohint { order: 8; flex: 1 1 200px; font-size: 11px; padding-right: 0; } #pgeo.g5 #geopk { order: 8; flex: 0 0 150px; margin-right: 36px; min-height: 44px; font-size: 11px; padding: 0 6px; } #pgeo.g5 #geok0 { order: 5; flex: 0 0 124px; margin-right: 0; min-height: 44px; font-size: 11px; padding: 0 6px; }
+  /* edit panel: one narrow column at the left (the page stands to the right of it, as large as possible) */
+  #pgeo { left: 76px; top: 8px; width: 236px; display: grid; gap: 8px; padding: 10px 12px 46px; }
+  #pgeo .gm { order: 1; flex-wrap: wrap; } #pgeo .gm button { flex: 1 1 0; min-width: 0; } #pgeo .gm #dial { flex: 1 1 100%; width: 100%; }
+  #gtop { position: static; order: 2; display: grid; gap: 8px; width: auto; } #gtop .rot { width: auto; } #gtop .gact { display: grid; gap: 8px; }
+  #geohint { order: 3; font-size: 12px; line-height: 1.35 !important; }
   /* the stretch / straighten buttons are taken out of the panel (their code stays, but nothing can reach it) */
   #geowav, #gmk, #gpk, #geok0, #geopk { display: none !important; }
   #pgeo .pclose { position: absolute; right: 8px; bottom: 8px; margin: 0; }
@@ -338,7 +327,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v649</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v652</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2458,12 +2447,12 @@
     var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s0 = Math.min(viewW(c) / w, c.height / h) * (ed ? 0.84 : full ? 1 : 0.98);
     var m5c = viewW(c) * 0.645, m5y = 0, m5 = ed && gp;
     if (m5) {      /* while editing the page stands as big as possible without lying under the panel (left), the row of buttons (above) or the page switch (below) */
-      var fw5 = bw * 1.07, fh5 = bh * 1.07, W0 = viewW(c), H0 = c.height, pL = 0, pB = 0, tB = 0, bB = 0, cr0 = c.getBoundingClientRect();
+      var pLock = false, fw5 = bw * 1.26, fh5 = bh * 1.26,      /* (room for a margin of 13 % of the page on every side, which is what the frame can be pulled out to) */  W0 = viewW(c), H0 = c.height, pL = 0, pB = 0, tB = 0, bB = 0, cr0 = c.getBoundingClientRect();
       try { var enE = $('editnav'); if (enE && !enE.hidden && !geoEdit()) { var er0 = enE.getBoundingClientRect(); if (er0.top > cr0.top + cr0.height / 2) bB = Math.max(0, (cr0.bottom - er0.top) * d + 4 * d); else tB = Math.max(0, (er0.bottom - cr0.top) * d + 4 * d); } } catch (eNv) {}
       try { var ftE = $('pgstrip'); if (ftE && !ftE.hidden) { var fr0 = ftE.getBoundingClientRect(); if (fr0.height > 0 && fr0.top > cr0.top + cr0.height / 2) bB = Math.max(bB, (cr0.bottom - fr0.top) * d + 6 * d); } } catch (eFt) {}      // full screen: the row of buttons lies over the bottom of the score - the page must stand above it (so that its lower edge can be pulled)
-      try { var pgE = $('pgeo'); if (pgE && !pgE.hidden) { var pr0 = pgE.getBoundingClientRect(); pL = 0; pB = 0; tB = Math.max(tB, Math.min(H0 * 0.5, (pr0.bottom - cr0.top) * d + 4 * d)); } } catch (ePg) {}
+      try { var pgE = $('pgeo'); if (pgE && !pgE.hidden) { var pr0 = pgE.getBoundingClientRect(); pL = Math.max(0, (pr0.right - cr0.left) * d + 8 * d); pB = 0; pLock = true; } } catch (ePg) {}
       var sA = Math.min((W0 - pL - 3 * d) / fw5, (H0 - tB - bB) * 0.99 / fh5), sB = Math.min(W0 * 0.99 / fw5, (H0 - Math.max(pB, tB) - bB) * 0.99 / fh5);
-      if (sB > sA) { var tt = Math.max(pB, tB); s0 = sB; m5c = W0 / 2; m5y = tt + (H0 - tt - bB) / 2; } else { s0 = sA; m5c = pL + (W0 - pL - 3 * d) / 2; m5y = tB + (H0 - tB - bB) / 2; }
+      if (sB > sA && !pLock) { var tt = Math.max(pB, tB); s0 = sB; m5c = W0 / 2; m5y = tt + (H0 - tt - bB) / 2; } else { s0 = sA; m5c = pL + (W0 - pL - 3 * d) / 2; m5y = tB + (H0 - tB - bB) / 2; }
     }
     if (twoUpOn && !ed) s0 = spreadScale(shownPage, c);
     var a = (ed || (twoUpOn && document.body.classList.contains('playing'))) ? null : adj[shownPage], s = s0 * (a ? a.z : 1),      // two pages: the pinch zoom (for writing) works, but while the app follows both pages stand at the same size
@@ -6263,7 +6252,8 @@
     recPend = p; var m = Math.floor(p.secs / 60), sec = Math.round(p.secs % 60), ra = ''; try { ra = JSON.parse(p.log).at; } catch (e) {}
     var fin = function (buf) { var k = 'rec:' + p.at; store.putKey(k, { at: p.at, mime: p.mime, buf: buf, log: p.log, title: p.title }, function () { var ne = { k: k, at: p.at, runAt: ra, size: p.blob.size, mime: p.mime, title: p.title }; recIdx.push(ne); recTrim(ne); if (recIdx.length > 5) { recIdx.pop(); store.delKey(k); toast(_t('5つの録音が保存されているので、これ以上録音できません')); recIndexSave(); recShowSaved(); return; } recIndexSave(); recShowSaved(); recPrune(); toast(_t('録音を保存しました')); }); };
     try { if (p.blob.arrayBuffer) p.blob.arrayBuffer().then(fin, function () { toast(_t('保存できませんでした')); }); else { var fr = new FileReader(); fr.onload = function () { fin(fr.result); }; fr.onerror = function () { toast(_t('保存できませんでした')); }; fr.readAsArrayBuffer(p.blob); } } catch (e) { toast(_t('保存できませんでした')); }
-    if (!(pkg && pkg.recPg && curId) || document.body.classList.contains('honban')) { recPend = null; return; }      // no dialog on the concert screen
+    recPend = null; return;      // (user 2026-12-01: no message after the playing; the recording is still kept automatically)
+    if (false && !(pkg && pkg.recPg && curId) || document.body.classList.contains('honban')) { recPend = null; return; }      // no dialog on the concert screen
     $('recdlgt').textContent = _t('今回の録音：{m}分{s}秒（約{mb} MB）').replace('{m}', m).replace('{s}', sec).replace('{mb}', recMB(p.blob.size)) + '\n' + _t('自動で保存しました。最大5件まで残ります。');
     $('recreg').hidden = false; $('recreg').textContent = _t('この録音から、ページを登録する'); $('recskip').textContent = _t('閉じる'); $('recdlg').hidden = false;
   }
