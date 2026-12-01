@@ -337,7 +337,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v634</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v636</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2821,7 +2821,7 @@
         wl = Promise.race([myCtx.audioWorklet.addModule(url).then(function () { node = new AudioWorkletNode(myCtx, 'tap'); node.port.onmessage = function (e) { feed(e.data); }; src.connect(node); node.connect(sink); }), new Promise(function (_, ng) { setTimeout(function () { ng(new Error('worklet timeout')); }, 4000); })]).catch(function () { useSP(); });
       } else { useSP(); wl = Promise.resolve(); }
       return Promise.all([wl, resumed]).then(function () {
-        clearTimeout(prepT); starting = false; running = true; try { var pmm = $('msg'); if (pmm.textContent === prepMsg) { pmm.hidden = true; pmm.onclick = null; pmm.classList.remove('alert'); } } catch (e) {} $('pacebar').hidden = true; $('go').textContent = _t('止める'); $('go').classList.add('on'); $('hint').textContent = recOnlyRun ? _t('録音だけにしています（自動でめくりません）') : _t('追えていないときは、今の位置をダブルタップ'); if (slowOn && !recOnlyRun) { var hs = $('hint'); hs.textContent = _t('「ゆっくり」で追っています'); clearTimeout(onEvent.ht); onEvent.ht = setTimeout(function () { if (running) hs.textContent = _t('追えていないときは、今の位置をダブルタップ'); }, 10000); }      // "slowly" is off at the start of every playing; if it was switched on, say so log(_t('聞いています (') + myCtx.sampleRate + ' Hz)');
+        clearTimeout(prepT); starting = false; running = true; try { paPrep(0); } catch (e) {} try { var pmm = $('msg'); if (pmm.textContent === prepMsg) { pmm.hidden = true; pmm.onclick = null; pmm.classList.remove('alert'); } } catch (e) {} $('pacebar').hidden = true; $('go').textContent = _t('止める'); $('go').classList.add('on'); $('hint').textContent = recOnlyRun ? _t('録音だけにしています（自動でめくりません）') : _t('追えていないときは、今の位置をダブルタップ'); if (slowOn && !recOnlyRun) { var hs = $('hint'); hs.textContent = _t('「ゆっくり」で追っています'); clearTimeout(onEvent.ht); onEvent.ht = setTimeout(function () { if (running) hs.textContent = _t('追えていないときは、今の位置をダブルタップ'); }, 10000); }      // "slowly" is off at the start of every playing; if it was switched on, say so log(_t('聞いています (') + myCtx.sampleRate + ' Hz)');
         if (myCtx.state !== 'running') {            // Safari pauses audio while the permission question is shown: one tap on the screen starts it again
           var kick = function () { if (myCtx.state === 'running') { clearInterval(kt); document.removeEventListener('pointerdown', kick, true); return; } myCtx.resume().catch(function () {}); };
           var kt = setInterval(kick, 400); document.addEventListener('pointerdown', kick, true);      // no message, no forced tap: keep trying quietly, and any touch on the screen also restarts it
@@ -5786,7 +5786,7 @@
   function paPrep(delay) {      // while nothing is playing and no finger is on the screen, the adjusted pictures of ALL pages are made one after the other, in small blocks (the first swipe to each page was slow)
     clearTimeout(paPrepT); paPrepT = setTimeout(function step() {
       try {
-        if (!pkg || (running && !paUrgent) || paBusy) { if (pkg && !paBusy) paPrepT = setTimeout(step, 2000); return; }
+        if (!pkg || false || paBusy) { if (pkg && !paBusy) paPrepT = setTimeout(step, 2000); return; }
         if (touchDown || Date.now() - lastTouchT < (paUrgent ? 200 : 700)) { paPrepT = setTimeout(step, paUrgent ? 150 : 600); return; }
         var cur = shownPage || 1, order = []; for (var q = 1; q <= maxPage; q++) order.push(q); order.sort(function (x, y) { return Math.abs(x - cur) - Math.abs(y - cur) || x - y; });
         var tot = 0, c0; for (c0 = 0; c0 < paCache.length; c0++) tot += paCache[c0].cv.width * paCache[c0].cv.height;
@@ -5795,7 +5795,7 @@
           var key = paCk(reg.img, a), have = false; for (c0 = 0; c0 < paCache.length; c0++) if (paCache[c0].key === key) have = true; if (have) continue;
           if (!paUrgent && (paCache.length >= 16 || tot + im.naturalWidth * im.naturalHeight > PA_PX)) return;      // no more room: the rest is made when needed
           var it = paGen(im, a, key); paBusy = true;
-          (function run() { try { if (!pkg || (running && !paUrgent)) { paBusy = false; return; } if (touchDown || Date.now() - lastTouchT < (paUrgent ? 150 : 400)) { paPrepT = setTimeout(run, paUrgent ? 120 : 400); return; } var t9 = performance.now(), r = it.next(); phNote('paGen-step', performance.now() - t9); if (r.done) { paBusy = false; var was = paRawSeen[pg]; delete paRawSeen[pg]; if (!Object.keys(paRawSeen).length) paUrgent = false; if (was && shownPage === pg) { try { drawPage(null, 0); } catch (e2) {} } try { if (was) warmNear(shownPage); } catch (e3) {} paPrepT = setTimeout(step, 60); return; } paPrepT = setTimeout(run, 25); } catch (e) { paBusy = false; } })();
+          (function run() { try { if (!pkg || false) { paBusy = false; return; } if (touchDown || Date.now() - lastTouchT < (paUrgent ? 150 : 400)) { paPrepT = setTimeout(run, paUrgent ? 120 : 400); return; } var t9 = performance.now(), r = it.next(); phNote('paGen-step', performance.now() - t9); if (r.done) { paBusy = false; var was = paRawSeen[pg]; delete paRawSeen[pg]; if (!Object.keys(paRawSeen).length) paUrgent = false; if (was && shownPage === pg) { try { drawPage(null, 0); } catch (e2) {} } try { if (was) warmNear(shownPage); } catch (e3) {} paPrepT = setTimeout(step, 60); return; } paPrepT = setTimeout(run, 25); } catch (e) { paBusy = false; } })();
           return;
         }
       } catch (e) { paBusy = false; }
@@ -6173,6 +6173,7 @@
             if (st) { geoUI(); if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPage(null, 0); }); return; } } }
         if (ks.length !== 1) st = null; else if (st) return;
       }
+      limitG(g, true);      /* (a frame that already lies out of the screen is brought back by the first touch) */
       if (ks.length === 1) {
         var p = P[ks[0]], f = view.frame, T = 44 * p[2], hl = Math.abs(p[0] - f[0]) < T, hr = Math.abs(p[0] - f[2]) < T, ht = Math.abs(p[1] - f[1]) < T, hb = Math.abs(p[1] - f[3]) < T;
         var inX = p[0] > f[0] - T && p[0] < f[2] + T, inY = p[1] > f[1] - T && p[1] < f[3] + T, mode = null;
@@ -6200,8 +6201,15 @@
         if (st.mode === 'move') { var w1 = 1 - o0.l - o0.r, h1 = 1 - o0.t - o0.b, l1 = Math.max(-GMARG, -w1 / 2, Math.min(1 + GMARG - w1, 1 - w1 / 2, o0.l + dx)), t1 = Math.max(-GMARG, -h1 / 2, Math.min(1 + GMARG - h1, 1 - h1 / 2, o0.t + dy));      /* the middle of the frame always stays on the page, so that the frame cannot be lost outside */ g.l = l1; g.r = 1 - w1 - l1; g.t = t1; g.b = 1 - h1 - t1; }
         else { var m = st.mode; if (m.l) g.l = Math.max(-GMARG, Math.min(1 - o0.r - MIN, o0.l + dx)); if (m.r) g.r = Math.max(-GMARG, Math.min(1 - o0.l - MIN, o0.r - dx)); if (m.t) g.t = Math.max(-GMARG, Math.min(1 - o0.b - MIN, o0.t + dy)); if (m.b) g.b = Math.max(-GMARG, Math.min(1 - o0.t - MIN, o0.b - dy)); }
       }
+      limitG(g, st.mode === 'move');
       if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawPage(null, 0); });
     }
+    function limitG(g, shift) {      /* the frame cannot be pulled out of the screen: a frame edge that cannot be reached cannot be pulled back */
+      try { if (!view || !view.bw) return; var c = $('page'), rc = c.getBoundingClientRect(), dd = c.width / rc.width, mg = 36 * dd, pw = view.bw * view.s, ph = view.bh * view.s, pL = view.ox + GMARG * pw, pT = view.oy + GMARG * ph;
+        var lM = Math.min(0, (mg - pL) / pw), rM = Math.min(0, (pL + pw - (c.width - mg)) / pw), tM = Math.min(0, (mg - pT) / ph), bM = Math.min(0, (pT + ph - (c.height - mg)) / ph), x;
+        if (shift) { if (g.l < lM) { x = lM - g.l; g.l += x; g.r -= x; } if (g.r < rM) { x = rM - g.r; g.r += x; g.l -= x; } if (g.t < tM) { x = tM - g.t; g.t += x; g.b -= x; } if (g.b < bM) { x = bM - g.b; g.b += x; g.t -= x; } }
+        g.l = Math.max(g.l, lM); g.r = Math.max(g.r, rM); g.t = Math.max(g.t, tM); g.b = Math.max(g.b, bM); } catch (e) {} }
+    window.geoLimit = function () { try { var g = geo[shownPage]; if (g) { limitG(g, true); drawPage(null, 0); } } catch (e) {} };
     function stale(id) { if (P[id]) { delete P[id]; delete PT[id]; } }
     o.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); var nw = Date.now(); for (var k in P) if (nw - (PT[k] || 0) > 1500) stale(k);      /* a finger whose "lifted" message never arrived must not stay behind as a ghost: it would turn every drag into a pinch */
       try { o.setPointerCapture(e.pointerId); } catch (x) {} P[e.pointerId] = pt(e); PT[e.pointerId] = nw; begin(); });
@@ -6221,7 +6229,7 @@
     document.addEventListener('pointerup', function (e) { if (P[e.pointerId]) { delete P[e.pointerId]; delete PT[e.pointerId]; if (!Object.keys(P).length) pinEnd(); } }, true);
     document.addEventListener('pointercancel', function (e) { if (P[e.pointerId]) { delete P[e.pointerId]; delete PT[e.pointerId]; if (!Object.keys(P).length) pinEnd(); } }, true);
     window.geoGhostClear = function () { P = {}; PT = {}; st = null; };
-    $('geot').addEventListener('click', window.geoGhostClear);
+    $('geot').addEventListener('click', window.geoGhostClear); $('geot').addEventListener('click', function () { setTimeout(function () { if (geoEdit() && window.geoLimit) window.geoLimit(); }, 120); });
     o.addEventListener('pointermove', function (e) { e.stopPropagation(); if (!P[e.pointerId]) return; P[e.pointerId] = pt(e); PT[e.pointerId] = Date.now(); move(); });
     function up(e) { e.stopPropagation(); if (!P[e.pointerId]) return; delete P[e.pointerId]; delete PT[e.pointerId]; var had = !!st, stOld = st; begin(); if (had && !Object.keys(P).length) { viewSave(); geoSave(); geoUI(); drawPage(null, 0);  } }
     o.addEventListener('pointerup', up); o.addEventListener('pointercancel', up);
