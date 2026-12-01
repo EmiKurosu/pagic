@@ -337,7 +337,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v632</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v634</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2400,6 +2400,7 @@
   var meshLow = false;      /* while a corner point is being dragged the wavy page is drawn with fewer triangles, so that it follows the finger; it is drawn finely again when the point is let go */
   var GMARG = 0.3, toneCache = {};      // the crop frame may be pulled outwards by up to 30 % of the page on every side: that adds a margin in the colour of the paper
   function pageTone(img, page) {      // the colour of the paper of this page (the brightest third of a small copy of the whole picture)
+    return '#ffffff';      // the margin around the picture (a crop frame pulled outwards, the corners of a tilted page) is white
     try { var src = paSrc(img, page), key = img + '|' + (paOf(page) ? JSON.stringify(paOf(page)) : '') + '|' + (src && src.width), hit = toneCache[key]; if (hit) return hit; if (!src) return paperFallback();
       var t = document.createElement('canvas'); t.width = t.height = 48; var g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, 48, 48); var dd = g.getImageData(0, 0, 48, 48).data, px = [];
       for (var i = 0; i < dd.length; i += 4) if (dd[i + 3] > 200) px.push([dd[i] + dd[i + 1] + dd[i + 2], dd[i], dd[i + 1], dd[i + 2]]);
@@ -2551,7 +2552,7 @@
     view = { s: s, s0: s0, ox: ox, oy: oy, reg: reg, cs: Math.cos(th), sn: Math.sin(th), pcx: pcx, pcy: pcy, ka: ka, kb: kb, wz: wz, cw: cw, ww: gp && gp.w ? wwPrepOf(gp.w) : null };
     g.imageSmoothingQuality = 'high'; var cmpHit = false, cmpK = null;
     if (gp) {                                    // (rotated / tilted pages are costly to draw: the finished picture is kept and reused while only the writing, flags or the curl change)
-      var pa0 = paOf(shownPage), bk = [shownPage, c.width, c.height, s.toFixed(4), ox.toFixed(1), oy.toFixed(1), JSON.stringify(gp), pa0 ? [pa0.b, pa0.c, pa0.t, pa0.A ? 1 : 0].join(',') : '', ed ? 1 : 0, geoDial ? 1 : 0, meshLow ? 1 : 0, reg0.img, paOk(reg0.img, shownPage) ? '' : 'R'].join('|');
+      var pa0 = paOf(shownPage), bk = [shownPage, c.width, c.height, s.toFixed(4), ox.toFixed(1), oy.toFixed(1), (ed ? JSON.stringify(gp, function (kk, vv) { return (this === gp && (kk === 'l' || kk === 't' || kk === 'r' || kk === 'b')) ? undefined : vv; }) : JSON.stringify(gp)), pa0 ? [pa0.b, pa0.c, pa0.t, pa0.A ? 1 : 0].join(',') : '', ed ? 1 : 0, geoDial ? 1 : 0, meshLow ? 1 : 0, reg0.img, paOk(reg0.img, shownPage) ? '' : 'R'].join('|');
       cmpK = cmpKey(bk, shownPage, view); var cc1 = cmpK ? cmpGet(cmpK) : null; if (cc1) { g.drawImage(cc1, 0, 0); cmpHit = true; } else {
       baseCv = baseGet(bk); lastDraw.bh = baseCv ? 1 : 0;
       if (!baseCv) {
@@ -3224,7 +3225,8 @@
     });
   }
   function testFile(file) {                       // play a recording through the speakers and feed it to the follower in real time
-    try { recPlayClose(); } catch (e) {} if (running) stop();
+    try { recPlayClose(); } catch (e) {} if (running) stop(); try { if (typeof micKeep !== 'undefined' && micKeep) micRelease(micKeep); clearTimeout(micTimer); } catch (e) {} try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; asSet = true; } } catch (e) {}      // iOS: a microphone left open keeps the iPad in 'record' mode (quiet, or silent); play out loud, also with the silent switch on
+    
     if (!pkg) { showErr(_t('先に楽譜を開いてください')); return; }
     var AC = window.AudioContext || window.webkitAudioContext; ctx = preCtx && preCtx.state !== 'closed' ? preCtx : new AC(); preCtx = null; if (ctx.resume) ctx.resume();
     showErr(_t('録音を読み込んでいます…（動画は少し時間がかかります）'));
