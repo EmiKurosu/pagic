@@ -327,7 +327,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v652</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v654</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4220,7 +4220,6 @@
   $('rtstop').onclick = rtStopPlay;
   $('rtcancel').onclick = function () { rtStopPlay(); $('rtdlg').hidden = true; };
   $('rtclose').onclick = function () { rtStopPlay(); $('rtdlg').hidden = true; try { var wn = rtSyncReps(); if (wn && wn.length) toast(wn.join(' ')); } catch (e) {} try { if (W && W.redoId && W.srcSong) { window.__rtReopen = true; wApply(null); } } catch (e) {} };      /* a saved song: it is written, and the screen it came from (the song-making page) is opened again */
-  $('rtopen').hidden = window.LANG !== 'ja';      // trial: Japanese only
   (function () {      // the number of staves in one bar: the app reads it from the staff lines; the person can tell it
     var sel = document.createElement('select'), lab = document.createElement('label'); lab.style.cssText = 'white-space:nowrap;flex:none;display:inline-flex;gap:6px;align-items:center;font-size:15px;margin:0 10px 0 0'; lab.appendChild(document.createTextNode(_t('1小節の五線の数：')));
     [['0', '自動'], ['2', '2段（ソロ）'], ['4', '4段（連弾・トリオなど）'], ['6', '6段']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = _t(o[1]); sel.appendChild(op); }); sel.id = 'rtstaves'; sel.style.cssText = 'min-height:40px;font-size:15px'; lab.appendChild(sel);
@@ -5049,7 +5048,7 @@
   function wbtChoiceUi() {      // the choice of the two ways: shown when the marks of the trial screen give a play order
     if (!W) return; var key = ($('wtitle').value || '').trim() + '|' + W.imgs.length + '|' + (W.rt && W.rt.marks ? W.rt.marks.length : -1); if (W.btCK !== key) { W.btCK = key; if (W.rt && !(W.rt.marks || []).length) W.rt = null; W.btP0 = wbtPlan(); W.btSel = undefined; }
     $('wmodebox').hidden = !W.btP0; if (!W.btP0) return;
-    if (W.btSel === undefined) { W.btSel = 'bt';      /* (whoever has marked the bars wants this way) */ $('wmbt').checked = W.btSel === 'bt'; $('wmold').checked = W.btSel !== 'bt'; }
+    if (W.btSel === undefined) { W.btSel = 'old';      /* default: press "turn here" while the music plays */ $('wmbt').checked = W.btSel === 'bt'; $('wmold').checked = W.btSel !== 'bt'; }
   }
   $('wmold').onchange = $('wmbt').onchange = function () { if (W) W.btSel = $('wmbt').checked ? 'bt' : 'old'; };
   function wbtDirectPieces() {      // the bar-tap way: the play order (with the repeats that were not recorded) -> the pieces of the recording in the order they are played
