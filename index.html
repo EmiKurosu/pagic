@@ -327,7 +327,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v665</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v666</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -3192,6 +3192,7 @@
   function sndSet(st) { if (st === sndState) return; sndState = st; var e = $('snd'); e.textContent = st === 'ok' ? _t('音は十分に聞こえています') : st === 'small' ? _t('音が小さすぎます') : ''; e.style.color = st === 'small' ? 'var(--warn)' : ''; e.style.fontWeight = st === 'small' ? '700' : ''; }
   var mSm = 1, mSmT = 0, lostT = 0, rmsHold = 1, rmsT = 0; var cvPrev = 1;
   function tick() {
+    try { if (running && twoUpOn && twoMode === 'follow') { var tp0 = twoP; twoRefresh(); if (twoP !== tp0) { pgLabel(); drawSoon(); } } } catch (e) {}      // (the other side changes while the music goes on, also when nothing else makes the page draw again)
     peelCalc(); var wasPl = document.body.classList.contains('playing'); document.body.classList.toggle('playing', !!running); if (wasPl !== !!running) { if (running) { Object.keys(adj).forEach(function (k) { delete adj[k]; }); viewSave(); } drawSoon(); }      // when playing starts (one page or two), a zoom made for writing is dropped for good (the page stands at its normal size); it does not come back afterwards
     if (pager && running) {
       var L = pager.last, n = pkg.order.length, idx = Math.min(Math.max(Math.floor(L.pos), 0), n - 1), lab = pkg.order[idx];
@@ -4986,6 +4987,11 @@
     var pa = last ? last.page : cur.page, pn = cur.page, kk = last ? j - 1 : k0, u = pa, k;
     for (k = kk; k < fl.length; k++) if (fl[k].page !== pa) { u = fl[k].page; break; }
     var pb = P.bars.map(function (b, i) { return b.page === pa ? i : -1; }).filter(function (i) { return i >= 0; }), pos = pb.indexOf(fl[kk].bi), late = pb.length > 1 && pos >= pb.length / 2;
+    if (twoMode === 'follow') {      // the page that is played stays on its side; the page that comes next is shown on the other side (the old page stays until the new page is about half way)
+      var pv = B.pl, a0 = B.fa, sd;
+      if (pv && (pv[0] === pa || pv[1] === pa)) { if (a0 && a0 !== pa && pv[0] && pv[1] && pos < pb.length / 2) return pv.slice(); sd = pv[0] === pa ? 0 : 1; } else sd = pa % 2 === 0 ? 1 : 0;
+      var o = u !== pa ? u : (sd === 0 ? pa + 1 : pa - 1); if (o > N || o < 1) o = 0; B.fa = pa; return sd === 0 ? [pa, o] : [o, pa];
+    }
     var L, R, pl = B.pl;
     if (pa % 2 === 1) { L = pa; R = (u !== pa && u % 2 === 0) ? u : pa + 1; }
     else { R = pa; L = late ? ((u !== pa && u % 2 === 1) ? u : pa + 1) : pa - 1; if (L > N) L = pa - 1; if (!late && pl && pl[1] === pa && pl[0] > pa) L = pl[0]; }      // (a page that is already turned over is not turned back at once when a repeat goes back inside the same page)
