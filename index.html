@@ -327,7 +327,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v658</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v659</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5060,13 +5060,15 @@
       for (i = 0; i < flat.length; i++) if ((i === 0 || flat[i].k === 0 || flat[i].page !== flat[i - 1].page) && (!R.length || i - R[R.length - 1] >= 3)) R.push(i);      // (points one or two bars apart are one point)
       return { plan: pl, flat: flat, bars: pl.bars, R: R }; } catch (e) { return null; }
   }
-  function wbtPages(P, j) {      // two pages side by side: odd pages on the left, even pages on the right; the other side is turned over in good time
-    var N = W.imgs.length, f = P.flat[Math.min(j, P.flat.length - 1)], c = f.page, u = c, k;
-    for (k = Math.min(j, P.flat.length - 1); k < P.flat.length; k++) if (P.flat[k].page !== c) { u = P.flat[k].page; break; }
-    var pb = P.bars.map(function (b, i) { return b.page === c ? i : -1; }).filter(function (i) { return i >= 0; }), pos = pb.indexOf(f.bi), late = pb.length > 1 && pos >= pb.length / 2;
-    var L, R;
-    if (c % 2 === 1) { L = c; R = (u !== c && u % 2 === 0) ? u : c + 1; }
-    else { R = c; L = late ? ((u !== c && u % 2 === 1) ? u : c + 1) : c - 1; if (L > N) L = c - 1; var pl = W.bt && W.bt.pl; if (!late && pl && pl[1] === c && pl[0] > c) L = pl[0]; }      // (a page that is already turned over is not turned back at once when a repeat goes back inside the same page)
+  function wbtPages(P, j) {      // two pages side by side: the page of the bar that is being played stays where it is until the next tap; the page of the next bar is shown beside it in good time
+    var N = W.imgs.length, B = W.bt || {}, fl = P.flat, k0 = Math.min(j, fl.length - 1), cur = fl[k0], last = j > 1 ? fl[j - 1] : (j === 1 && B.autoOn ? fl[0] : null);
+    var pa = last ? last.page : cur.page, pn = cur.page, kk = last ? j - 1 : k0, u = pa, k;
+    for (k = kk; k < fl.length; k++) if (fl[k].page !== pa) { u = fl[k].page; break; }
+    var pb = P.bars.map(function (b, i) { return b.page === pa ? i : -1; }).filter(function (i) { return i >= 0; }), pos = pb.indexOf(fl[kk].bi), late = pb.length > 1 && pos >= pb.length / 2;
+    var L, R, pl = B.pl;
+    if (pa % 2 === 1) { L = pa; R = (u !== pa && u % 2 === 0) ? u : pa + 1; }
+    else { R = pa; L = late ? ((u !== pa && u % 2 === 1) ? u : pa + 1) : pa - 1; if (L > N) L = pa - 1; if (!late && pl && pl[1] === pa && pl[0] > pa) L = pl[0]; }      // (a page that is already turned over is not turned back at once when a repeat goes back inside the same page)
+    if (last && pn !== pa) { if (pa % 2 === 1) R = pn; else L = pn; }      // the bar that comes next stands on another page: that page is shown on the free side, whatever its number
     if (R > N) R = 0; if (L < 1) L = 0; return [L, R];
   }
   function wbtFit() {
