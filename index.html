@@ -338,7 +338,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v642</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v643</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1253,7 +1253,7 @@
     return est - a0 >= 0.8 * (tg - a0);
   };
   PageTurner.prototype.displayedPage = function () { return this.runs[this.disp][2]; };
-  PageTurner.prototype._turn = function (t, kind, to, pos) { if (kind === 'resync' && this.silTurn && to === this.silTurn.from) this.silTurn = null; if (kind === 'resync' && Math.abs(to - this.disp) > 1 && this._noRepeat() && !(RELOC && t < (this.relocUntil || -1))) return null;      // no repeats in this piece: a jump over several pages cannot be real, it is the tracker being fooled by similar music, so the page stays
+  PageTurner.prototype._turn = function (t, kind, to, pos) { if (kind === 'resync' && this.silTurn && to === this.silTurn.from) this.silTurn = null; if (kind === 'resync' && Math.abs(to - this.disp) > 1 && !(RELOC && t < (this.relocUntil || -1))) return null;      // a jump over several pages cannot be real (the player turns pages one by one, and a page turned by hand moves the page itself): it is the tracker being fooled by similar music, so the page stays
   this.dr = null; this.pH = []; this.st = 0; this.dwell = 0; this.silS = 0; this.aheadS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; /* the time counted in the last bars of the page just left must not count for the next page */ this.anchorPos = kind === 'turn' ? this.runs[to][0] : pos; this.events.push({ t: t, kind: kind, from: this.disp, to: to, pos: pos }); if (kind === 'turn') this.silTurn = this._silNow ? { t: t, from: this.disp, pos: pos } : null; else this.silTurn = null; this.backS = 0; this.disp = to; return kind; };      // a turn made in silence (the player stopped near the end of the page) is remembered for a moment: see update()
   PageTurner.prototype._noRepeat = function () { if (this._nr === undefined) { var seen = {}, ok = true; this.runs.forEach(function (r) { if (seen[r[2]]) ok = false; seen[r[2]] = 1; }); this._nr = ok; } return this._nr; };
   PageTurner.prototype.update = function (t, pos, bps, conf, silent, match, rms) {
