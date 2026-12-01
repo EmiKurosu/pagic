@@ -338,7 +338,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v643</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v645</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -5613,7 +5613,7 @@
   var pa = {}, paCache = [], paT = null, PA_PAPER = [250, 249, 245], PA_INK = 24;
   function paKey() { return 'padj:' + (pkg && pkg.title || '') + ':' + (pkg ? nk() : 0); }
   function paSave() { clearTimeout(paT); paT = setTimeout(function () { store.putKey(paKey(), JSON.stringify(pa)); }, 500); }
-  function paLoad() { pa = {}; paCache = []; if (!pkg) return; store.getKey(paKey(), function (t) { try { if (t) pa = JSON.parse(t) || {}; } catch (e) {} paUI(); gateDone(); drawPage(null, 0); paPrep(); }); }
+  function paLoad() { pa = {}; paCache = []; paQC = []; if (!pkg) return; store.getKey(paKey(), function (t) { try { if (t) pa = JSON.parse(t) || {}; } catch (e) {} paUI(); gateDone(); drawPage(null, 0); paPrep(); }); }
   function paOf(p) { var a = pa[p]; return a && (a.b || a.c || a.t || a.A) ? a : null; }
   function paLut(a) {                           // brightness / contrast / tone (the sliders)
     var k = 1 + a.c / 70, off = a.b * 1.6, tn = [a.t * 0.9, a.t * 0.1, -a.t * 0.9], L = [new Uint8ClampedArray(256), new Uint8ClampedArray(256), new Uint8ClampedArray(256)], v, ch, base;
@@ -5654,7 +5654,8 @@
   }
   var PA_BLK = 400000, PA_PX = 45e6;      // the adjusted picture is made in blocks of about 0.3 million pixels so that, in the background, the screen can still be touched in between
   function paPut(key, cv) {      // keep the adjusted pictures of the pages (about 180 MB at most; at least the last five); the one used last stays longest
-    var ip = key.split('|')[0] + '|'; for (var q = paCache.length - 1; q >= 0; q--) if (paCache[q].key === key || paCache[q].key.indexOf(ip) === 0) { var ol = paCache.splice(q, 1)[0]; if (ol.cv !== cv) ol.cv.width = ol.cv.height = 1; }      // an older version of the same page (an earlier slider position) is dropped at once, so that it cannot push the other pages out
+    for (var q = paCache.length - 1; q >= 0; q--) if (paCache[q].key === key) paCache.splice(q, 1);
+    for (var qq = paQC.length - 1; qq >= 0; qq--) if (paQC[qq].key === key) { paQC[qq].cv.width = paQC[qq].cv.height = 1; paQC.splice(qq, 1); }
     paCache.push({ key: key, cv: cv }); var tot = 0, c0; for (c0 = 0; c0 < paCache.length; c0++) tot += paCache[c0].cv.width * paCache[c0].cv.height;
     while (paCache.length > 16 || (paCache.length > 5 && tot > PA_PX)) { var po = paCache.shift(); tot -= po.cv.width * po.cv.height; po.cv.width = po.cv.height = 1; }
   }
@@ -5698,11 +5699,35 @@
   var paRawSeen = {}, paUrgent = false, paSync = false;
   function paOk(img, page) { var a = paOf(page), im = imgs[img]; if (!a || !im || !im.complete) return true; var key = paCk(img, a); for (var i = 0; i < paCache.length; i++) if (paCache[i].key === key) return true; return false; }
   function paWant(page) { paRawSeen[page] = 1; paUrgent = true; if (!paBusy) paPrep(0); }      // a page was needed whose adjusted picture is not made yet: it is made in small blocks in the background, and the page is shown with the original picture meanwhile
+  var paQC = [];      // while the real adjusted picture of a page is still being made, a quick one (made from a small copy, in a few milliseconds) is shown, so that the plain dark photo is never seen
+  function paQuick(im, a, key) {
+    try {
+      for (var i = 0; i < paQC.length; i++) if (paQC[i].key === key) return paQC[i].cv;
+      var W = im.naturalWidth, H = im.naturalHeight, sc = Math.min(1, 900 / Math.max(W, H)), sw = Math.max(16, Math.round(W * sc)), sh = Math.max(16, Math.round(H * sc));
+      var lo = document.createElement('canvas'); lo.width = sw; lo.height = sh; var g = lo.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, sw, sh);
+      var d = g.getImageData(0, 0, sw, sh), px = d.data, n = px.length, L = paLut(a), k;
+      if (a.A) {
+        var F = paFlat(im), bc = document.createElement('canvas'); bc.width = sw; bc.height = sh; var bg = bc.getContext('2d', { willReadFrequently: true }); bg.drawImage(F.bgCanvas, 0, 0, sw, sh);
+        var bd = bg.getImageData(0, 0, sw, sh).data, ik = F.ink, k2 = (PA_PAPER[1] - PA_INK) / Math.max(40, PA_PAPER[1] - ik), rc = [new Float32Array(256), new Float32Array(256), new Float32Array(256)], ch, v;
+        for (ch = 0; ch < 3; ch++) for (v = 0; v < 256; v++) rc[ch][v] = Math.min(3, PA_PAPER[ch] / Math.max(40, v));
+        for (k = 0; k < n; k += 4) {
+          var r = px[k] * rc[0][bd[k]], gg = px[k + 1] * rc[1][bd[k + 1]], bb = px[k + 2] * rc[2][bd[k + 2]];
+          r = (r - ik) * k2 + PA_INK; gg = (gg - ik) * k2 + PA_INK; bb = (bb - ik) * k2 + PA_INK;
+          px[k] = L[0][r < 0 ? 0 : r > 255 ? 255 : r | 0]; px[k + 1] = L[1][gg < 0 ? 0 : gg > 255 ? 255 : gg | 0]; px[k + 2] = L[2][bb < 0 ? 0 : bb > 255 ? 255 : bb | 0];
+        }
+        F.bgCanvas.width = F.bgCanvas.height = 1;
+      } else for (k = 0; k < n; k += 4) { px[k] = L[0][px[k]]; px[k + 1] = L[1][px[k + 1]]; px[k + 2] = L[2][px[k + 2]]; }
+      g.putImageData(d, 0, 0);
+      var out = document.createElement('canvas'); out.width = W; out.height = H; var og = out.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(lo, 0, 0, W, H); lo.width = lo.height = 1;
+      paQC.push({ key: key, cv: out }); while (paQC.length > 2) { var po = paQC.shift(); po.cv.width = po.cv.height = 1; }
+      return out;
+    } catch (e) { return im; }
+  }
   function paSrc(img, page, sync) {                    // the picture of a page with its adjustment applied (the original when nothing is changed, or while the adjusted one is still being made)
     var a = paOf(page), im = imgs[img]; if (!a || !im || !im.complete) return im;
     var key = paCk(img, a), i;
     for (i = 0; i < paCache.length; i++) if (paCache[i].key === key) { var e = paCache.splice(i, 1)[0]; paCache.push(e); return e.cv; }
-    if (!sync && !paSync && (running || page !== shownPage)) { paWant(page); return im; }      /* (the page on the screen is made at once, so that a page never shows its plain picture first; while playing, or for the pages next to it, it is made in the background) */
+    if (!sync && !paSync && (running || page !== shownPage)) { paWant(page); return paQuick(im, a, key); }      /* (the page on the screen is made at once, so that a page never shows its plain picture first; while playing, or for the pages next to it, it is made in the background) */
     var it = paGen(im, a, key), r; try { while (!(r = it.next()).done); } catch (e) { return im; }
     return r.value;
   }
