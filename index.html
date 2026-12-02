@@ -328,7 +328,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v685</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v689</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -3773,8 +3773,8 @@
       W.redoId = e.id; $('wtitle').value = p.title || ''; store.getKey('mode:' + (p.title || '') + ':' + (p.nkey || p.order.length), function (mv) { if (W && W.redoId === e.id) $('wtempomode').value = mv === 'wide' ? 'wide' : 'single'; });
       W.imgs = p.images.map(function (d, i) { var r = p.rects && p.rects['p' + (i + 1)]; return { data: d, w: p.sizes[i].w, h: p.sizes[i].h, thumb: d, name: p.names && p.names[i] || ('p.' + (i + 1)), rect: r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null }; });
       $('wapplybox').hidden = $('wapplybox1').hidden = false; W.srcSong = p; if (p.rt && p.rt.marks) { try { W.rt = JSON.parse(JSON.stringify(p.rt)); } catch (e) {} }      /* the numbered marks and the playing order that were saved with the song (data only: they are never drawn on the pages while playing) */ W.origReps = (p.rep && p.rep.items) ? JSON.parse(JSON.stringify(p.rep.items)) : [];
-      if (p.rep && p.rep.items) W.reps = p.rep.items.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });
-      else if (p.repMarks && p.repMarks.length) W.reps = p.repMarks.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // a song made without a recording keeps the positions of its marks (the times come with the recording)
+      if (p.rep && p.rep.items) W.reps = p.rep.items.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });
+      else if (p.repMarks && p.repMarks.length) W.reps = p.repMarks.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // a song made without a recording keeps the positions of its marks (the times come with the recording)
       var ps = $('wpartsel'); ps.innerHTML = '';
       if (p.recPg) { var firstNo = 0; var oall = document.createElement('option'); oall.value = '0'; oall.textContent = _t('全曲を通して覚える'); ps.appendChild(oall); for (var kr = 1; kr <= W.imgs.length; kr++) { var orr = document.createElement('option'); orr.value = '' + kr; var rec = p.recPg.indexOf(kr) >= 0; orr.textContent = _t('{a}ページ目の録音を登録する').replace('{a}', fwNum(kr)) + (rec ? _t('（登録ずみ・やり直し）') : _t('（まだ録音がありません）')); if (!rec && !firstNo) firstNo = kr; ps.appendChild(orr); } ps.value = '' + (preK || firstNo || 1); }
       else { var o0 = document.createElement('option'); o0.value = '0'; o0.textContent = _t('全ページ'); ps.appendChild(o0); var oR = document.createElement('option'); oR.value = 'r'; oR.textContent = _t('楽譜上で指定する'); ps.appendChild(oR);
@@ -3800,7 +3800,7 @@
       }
       W.copyUD = {}; ['geo:', 'padj:'].forEach(function (pf) { store.getKey(pf + (p.title || '') + ':' + (p.nkey || p.order.length), function (v) { if (v && W) W.copyUD[pf] = v; }); });      // trimming / tilt and colour tone of the copied pages: given to the new song when it is made
       W.imgs = p.images.map(function (d, i) { var r = p.rects && p.rects['p' + (i + 1)]; return { data: d, w: p.sizes[i].w, h: p.sizes[i].h, thumb: d, name: p.names && p.names[i] || ('p.' + (i + 1)), rect: r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null }; });
-      W.reps = ((p.rep && p.rep.items) || p.repMarks) ? ((p.rep && p.rep.items) || p.repMarks).map(function (r, i) { return { id: 'c' + Date.now().toString(36) + i, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }) : []; (function () { var src = (p.rep && p.rep.items) || p.repMarks || []; W.reps.forEach(function (r, i) { if (src[i] && src[i].chainFrom) { var j = -1; src.forEach(function (x, jj) { if (x.id === src[i].chainFrom) j = jj; }); if (j >= 0) r.chainFrom = W.reps[j].id; } }); })(); W.rev = {};
+      W.reps = ((p.rep && p.rep.items) || p.repMarks) ? ((p.rep && p.rep.items) || p.repMarks).map(function (r, i) { return { id: 'c' + Date.now().toString(36) + i, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }) : []; (function () { var src = (p.rep && p.rep.items) || p.repMarks || []; W.reps.forEach(function (r, i) { if (src[i] && src[i].chainFrom) { var j = -1; src.forEach(function (x, jj) { if (x.id === src[i].chainFrom) j = jj; }); if (j >= 0) r.chainFrom = W.reps[j].id; } }); })(); W.rev = {};
       if (p.rt && p.rt.marks && !W.rt) { try { W.rt = JSON.parse(JSON.stringify(p.rt)); } catch (e) {} }
       if (!$('wtitle').value.trim()) $('wtitle').value = (p.title || '') + _t('（コピー）');
       store.getKey('mode:' + (p.title || '') + ':' + (p.nkey || p.order.length), function (mv) { if (W && !W.redoId) $('wtempomode').value = mv === 'wide' ? 'wide' : 'single'; });
@@ -3917,7 +3917,7 @@
     function first(k, after, before) { var f = null; L.forEach(function (m) { if (!f && m.k === k && P[m.id] > after && (before === undefined || P[m.id] <= before)) f = m; }); return f; }
     L.forEach(function (m) {
       if (m.k === 'rs') lastRs = m;
-      else if (m.k === 're') { if (usedRe[m.id]) return; var st = lastRs ? P[lastRs.id] : 0, id = lastRs ? lastRs.id : 'start', s = gs[id] || {}; groups.push({ id: id, start: st, end: P[m.id], n: s.n || 2, dsRepeat: !s.straight, recOnce: s.once || [] }); lastRs = null; }
+      else if (m.k === 're') { if (usedRe[m.id]) return; var st = lastRs ? P[lastRs.id] : 0, id = lastRs ? lastRs.id : 'start', s = gs[id] || {}; groups.push({ id: id, start: st, end: P[m.id], n: s.n || 2, dsRepeat: s.straight === false, recOnce: s.once || [] }); lastRs = null; }
       else if (m.k === 'e1') {
         // endings: the start of the first one is needed; the end of every ending but the last tells where it stops (and so where the next one starts); the end of the LAST ending is not needed
         var st2 = lastRs ? P[lastRs.id] : 0, id2 = lastRs ? lastRs.id : 'start', s2 = gs[id2] || {}, a = [P[m.id]], endAt = [], k, em, lim, N = 1;
@@ -3929,7 +3929,7 @@
           lim = a[k] !== undefined ? a[k] : undefined; em = first('f' + k, a[k - 1], lim) || first('re', a[k - 1], lim); if (em) { endAt[k - 1] = P[em.id]; if (em.k === 're') usedRe[em.id] = true; }
         }
         var lastF = first('f' + N, a[N - 1]), ends = a.slice(); ends.push(lastF ? P[lastF.id] : rk.total);
-        groups.push({ id: id2, start: st2, ends: ends, endAt: endAt, dsRepeat: !s2.straight, recOnce: s2.once || [] }); lastRs = null;
+        groups.push({ id: id2, start: st2, ends: ends, endAt: endAt, dsRepeat: s2.straight === false, recOnce: s2.once || [] }); lastRs = null;
       }
     });
     ds.forEach(function (d) { if (d.n && segno[d.n] === undefined) { warn.push(rtF('D.S. {r}に対応するセーニョ{r}がありません。曲の頭に戻ります。', { r: ROM[d.n] })); } });
@@ -4073,11 +4073,11 @@
         for (ii = 0; ii < Math.max(1, nEnd - 1); ii++) {
           var ej = at(g.ends[ii]), ar = (g.endAt && g.endAt[ii] !== undefined) ? at(g.endAt[ii]) : at(g.ends[ii + 1]);
           if (!ej || !ar) { warn.push(rtF('第{n}括弧の印が足りません。', { n: ii + 1 })); break; }
-          var it0 = { id: id + (ii ? '_' + ii : ''), jf: pg(ej), arrow: pg(ar), flag: pg(rs) || start0, en: ii + 1 }; if (pid) it0.chainFrom = pid; if (g.recOnce && g.recOnce.length) it0.recOnce = true; pid = it0.id; items.push(it0);
+          var it0 = { id: id + (ii ? '_' + ii : ''), jf: pg(ej), arrow: pg(ar), flag: pg(rs) || start0, en: ii + 1 }; if (pid) it0.chainFrom = pid; if (g.recOnce && g.recOnce.length) it0.recOnce = true; if (g.dsRepeat) it0.dsRep = true; pid = it0.id; items.push(it0);
         }
       } else {
         var re = at(g.end); if (!re) return;
-        var itp = { id: id, flag: pg(rs) || start0, arrow: pg(re) }; if (g.recOnce && g.recOnce.length) itp.recOnce = true; items.push(itp);
+        var itp = { id: id, flag: pg(rs) || start0, arrow: pg(re) }; if (g.recOnce && g.recOnce.length) itp.recOnce = true; if (g.dsRepeat) itp.dsRep = true; items.push(itp);
       }
     });
     var firstK = function (o) { var k = Object.keys(o).sort(function (x, y) { return o[x] - o[y]; })[0]; return k === undefined ? undefined : +k; };
@@ -4198,7 +4198,7 @@
       var m = marks.filter(function (q) { return q.id === g.id; })[0], s = gs[g.id] = gs[g.id] || {}, row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px';
       var sgm = marks.filter(function (q) { return q.k === 'sg' && bd.rk.pos[q.id] === g.start; })[0];
       var nm = document.createElement('b'); nm.textContent = (sgm ? rtF('p.{p} の繰り返し（セーニョ{r}）', { p: m ? m.page : sgm.page, r: ROM[sgm.n] }) : m ? rtF('p.{p} の繰り返し', { p: m.page }) : _t('曲の頭に戻る繰り返し（始めの印がない「繰り返しの終わり」があります）')) + (g.ends ? rtF('（括弧{n}つ）', { n: g.ends.length - 1 }) : ''); row.appendChild(nm);
-      if (marks.some(function (q) { return q.k === 'ds' || q.k === 'dc'; })) { var c1 = document.createElement('label'), k1 = document.createElement('input'); k1.type = 'checkbox'; k1.checked = !!s.straight; k1.onchange = function () { s.straight = k1.checked; rtSave(); rtRun(); }; c1.appendChild(k1); c1.appendChild(document.createTextNode(_t(' D.S.で戻ったときは繰り返さない（Straight）'))); row.appendChild(c1); }      // only a piece with a D.S. / D.C. needs it
+      if (marks.some(function (q) { return q.k === 'ds' || q.k === 'dc'; })) { var c1 = document.createElement('label'), k1 = document.createElement('input'); k1.type = 'checkbox'; k1.checked = s.straight !== false; k1.onchange = function () { s.straight = k1.checked; rtSave(); rtRun(); }; c1.appendChild(k1); c1.appendChild(document.createTextNode(_t(' D.S./D.C.で戻ったときは繰り返さない（通常。with repeat・con ripetizione などの指示があるときは外す）'))); row.appendChild(c1); }      // only a piece with a D.S. / D.C. needs it
       var asScore = !(s.notAsScore || (s.once && s.once.length)), c2 = document.createElement('label'), k2 = document.createElement('input'); k2.type = 'checkbox'; k2.checked = asScore; c2.appendChild(k2); c2.appendChild(document.createTextNode(_t(' 録音でも楽譜通りに繰り返している'))); row.appendChild(c2);
       var c3 = document.createElement('label'), k3 = document.createElement('input'); k3.type = 'text'; k3.inputMode = 'numeric'; k3.size = 3; k3.value = (s.once || []).join(','); k3.placeholder = '1'; k3.style.cssText = 'font:16px Inter,sans-serif;padding:4px 6px;width:3.5em;text-align:center'; k3.onchange = function () { s.once = k3.value.split(/[,、 ]+/).map(Number).filter(function (x) { return x > 0; }); rtSave(); rtRun(); };
       c3.appendChild(document.createTextNode(_t('録音は '))); c3.appendChild(k3); c3.appendChild(document.createTextNode(_t(' 回目に通るときに繰り返していない'))); c3.hidden = asScore; row.appendChild(c3);
@@ -4409,7 +4409,7 @@
     if (W.imgs.length === p.images.length) W.imgs.forEach(function (im, i) { if (im.data !== p.images[i]) chg.push(i + 1); });
     var reorder = chg.length > 1 && chg.every(function (pg) { return W.imgs.some(function (im, i) { return i + 1 !== pg && im.data === p.images[pg - 1]; }); });
     if (W.imgs.length !== p.images.length || reorder) { window.__rtReopen = false; msg(_t('ページを足したり、消したり、並べ替えたときは、③で譜めくり位置を付け直してください。')); return; }
-    if (chg.length && !W.reps.length && W.origReps && W.origReps.length) W.reps = W.origReps.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // deleting a page in the list empties the repeat marks; a page that is only exchanged keeps them
+    if (chg.length && !W.reps.length && W.origReps && W.origReps.length) W.reps = W.origReps.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // deleting a page in the list empties the repeat marks; a page that is only exchanged keeps them
     chg.forEach(function (pg) { var im = W.imgs[pg - 1]; p.images[pg - 1] = im.data; p.sizes[pg - 1] = { w: im.w, h: im.h }; if (!p.rects) p.rects = {}; if (im.rect) p.rects['p' + pg] = { img: pg - 1, x0: im.rect.x0, x1: im.rect.x1, y0: im.rect.y0, y1: im.rect.y1 }; else delete p.rects['p' + pg]; if (!p.names) p.names = []; p.names[pg - 1] = im.name || ''; });
     if (btn) btn.disabled = true;
     if (W.repCur && !repOK(W.repCur)) W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repStep = 0; W.repCur = null; W.reps = W.reps.filter(repOK); repSort();
@@ -4825,7 +4825,7 @@
     $('wlevelmsg').style.color = bad ? 'var(--warn)' : 'var(--fg)';
   }
   function wrec() { var q = document.querySelector('input[name=wrec]:checked'); return !!(W && W.reps.some(function (r) { return !r.skip; }) && ((q && q.value === '1') || W.reps.some(isDA))); }      /* a piece with D.S. / D.C. / Coda cannot be played through without the repeat: the recording always has it */
-  function skipIsCoda(r) { return !!(r && r.skip && r.arrow && W && W.reps.some(function (z) { return isDA(z) && z.fine && wSameSys(z.fine, r.arrow) && Math.abs(z.fine.fx - r.arrow.fx) < 0.12; })); }
+  function skipIsCoda(r) { return !!(r && r.skip && r.arrow && W && W.reps.some(function (z) { return isDA(z) && z.fine && wSameSys(z.fine, r.arrow); })); }
   function wskipB(q) { if (!W) return false; if (q) return !!q.skip && !skipIsCoda(q); return W.reps.some(function (r) { return r.skip && !skipIsCoda(r); }); }      // a skip that is not the coda type: the reference recording itself leaves the passage out (decided automatically)
   function wseq() { return wrec() || wskipB(); }    // the reference recording repeats as the score says
   function wpageSeq() {                                       // the pages in the order they are played when the repeats are taken: [{p: page, ev, id}]; ev = the page changes by itself when that moment is tapped
@@ -4887,6 +4887,11 @@
     if (!W || !r.flag || r.skip || isDA(r) || r.flag.page < 2 || !(r.flag.fy <= 0.3)) return false;
     return W.reps.some(function (q) { return q !== r && wAutoEnd(q) && q.arrow.page === r.flag.page - 1; });
   }
+  function wAutoFlagAfter(r) {      // a flag that stands right behind the arrow of another plain repeat (same system, e.g. ‖: ... :‖: ... ): it is that repeat's end, so there is nothing to tap for it
+    if (!W || !r || !r.flag || r.skip || isDA(r)) return null; var f = null;
+    W.reps.forEach(function (q) { if (!f && q !== r && !q.skip && !isDA(q) && q.arrow && !q.jf && q.arrow.page === r.flag.page && wSameSys(q.arrow, r.flag) && r.flag.fx - q.arrow.fx > -0.01 && r.flag.fx - q.arrow.fx < 0.1) f = q; });
+    return f;
+  }
   function wAutoSkipFlag(r, q0) {      // a skip that starts right behind the arrow of a repeat (same system, e.g. the Coda after the last repeat): the skipped part begins at the very moment the second time through the repeat ends = the page turn, so its start has no time of its own to tap
     if (!W || !r || !r.skip || !r.flag) return false;
     return W.reps.some(function (q) { return q !== r && (!q0 || q === q0) && !q.skip && !isDA(q) && q.arrow && wSameSys(q.arrow, r.flag) && wAutoEnd(q) && r.flag.fx >= q.arrow.fx - 0.01; });
@@ -4911,6 +4916,13 @@
   }
   function wrepPending() {                                    // the next flag / arrow moment to be tapped: of all the repeats the one whose next mark comes first in the score (the repeats are listed by their first mark, but a D.S. is listed before a repeat that starts in the same place and is reached much later)
     if (wPendForce) return wPendForce; W.cands = [];
+    if (wrec() && !wpartK() && W.reps.some(function (d) { return isDA(d) && (W.rev[d.id] || {}).tdc !== undefined; })) {      /* the piece is played again after the D.C.: nothing is repeated now. A second arrival of a repeat that was never tapped on the first pass is the page turn that left its page */
+      var sq0 = wpageSeq();
+      W.reps.forEach(function (r) { var e = W.rev[r.id]; if (!e || e.ta === undefined || e.ta2 !== undefined || r.skip || isDA(r) || r.jf || r.recOnce || r.dsRep || !r.arrow) return;
+        var i0 = -1, nt = 0, i; for (i = 0; i + 1 < sq0.length && i0 < 0; i++) { if (sq0[i + 1] && !sq0[i + 1].ev) nt++; if (sq0[i].p === r.arrow.page && sq0[i + 1] && !sq0[i + 1].ev) i0 = nt; }
+        if (i0 < 1 || W.taps.length < i0) return; var tt = W.taps[i0 - 1], lastT = i0 > 1 ? W.taps[i0 - 2] : 0; if (!(tt > e.ta + 0.5)) return;
+        var d1 = Math.max(1, e.ta - lastT), bl = Math.max(1.5, Math.min(5, 0.07 * d1, 0.4 * d1)); e.ta2 = tt + 0.45 * bl; });
+    }
     if (wpartK()) return null;      // one page is learned: the marks of the repeats stay as they are
     var cands = [], wait = false; W.pendWhy = '';
     W.reps.forEach(function (r, ri) {
@@ -4933,6 +4945,7 @@
           if (e[DAT[m]] === undefined) return { r: r, kind: KD[m], page: r[m].page, key: DAT[m], prev: prevK }; prevK = DAT[m]; }
         return null;
       }
+      if (e.tf === undefined && wAutoFlagAfter(r)) { var qa = wAutoFlagAfter(r), qe = W.rev[qa.id] || {}, tq = (wrec() && !qa.recOnce) ? qe.ta2 : qe.ta; if (tq === undefined) return 'auto'; e = W.rev[r.id] = W.rev[r.id] || {}; e.tf = tq; }
       if (e.tf === undefined) { if (wAutoStart(r)) { e = W.rev[r.id] = W.rev[r.id] || {}; e.tf = 0; } else { if (wAutoFlag(r) || wAutoPageFlag(r)) return 'wait'; if (wAutoSkipFlag(r)) return 'auto'; return { r: r, kind: 'f', page: r.flag.page, key: 'tf' }; } }      // (an automatic flag waits for the page turn that sets it)
       if (r.skip) { if (!wskipB(r) && e.ta === undefined) return { r: r, kind: 'a', page: r.arrow.page, key: 'ta', prev: 'tf' }; return null; }
       if (r.jf && (e.tj === undefined || e.ta === undefined)) {                  // "first ending starts here" and "ends here" come close together: they may be pressed in either order
@@ -5480,7 +5493,7 @@
     if (!W || W.imgs.length < 1) return;
     var N = W.imgs.length, L = 10, fs = 1024 / 22050, nf = Math.round(N * L / fs), i, fr = [], rm = [];
     for (i = 0; i < nf; i++) { fr.push(new Float32Array(12)); rm.push(0); }
-    W.keepMarks = (W.reps || []).map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }); W.noRecNew = true; W.sr = 22050; W.ex = { hop: 1024, nfft: 4096 }; W.frames = fr; W.rms = rm; W.reps = []; W.rev = {}; W.om = []; W.taps = []; for (i = 1; i < N; i++) W.taps.push(i * L); W.log = W.taps.map(function (x) { return { k: 't', t: x }; });
+    W.keepMarks = (W.reps || []).map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }); W.noRecNew = true; W.sr = 22050; W.ex = { hop: 1024, nfft: 4096 }; W.frames = fr; W.rms = rm; W.reps = []; W.rev = {}; W.om = []; W.taps = []; for (i = 1; i < N; i++) W.taps.push(i * L); W.log = W.taps.map(function (x) { return { k: 't', t: x }; });
     $('wdone').disabled = false; $('wdone').onclick();
   };
   $('wdone').onclick = function () {
