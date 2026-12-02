@@ -328,7 +328,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v683</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v685</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4825,7 +4825,7 @@
     $('wlevelmsg').style.color = bad ? 'var(--warn)' : 'var(--fg)';
   }
   function wrec() { var q = document.querySelector('input[name=wrec]:checked'); return !!(W && W.reps.some(function (r) { return !r.skip; }) && ((q && q.value === '1') || W.reps.some(isDA))); }      /* a piece with D.S. / D.C. / Coda cannot be played through without the repeat: the recording always has it */
-  function skipIsCoda(r) { return !!(r && r.skip && r.arrow && W && W.reps.some(function (z) { return isDA(z) && z.fine && z.fine.page === r.arrow.page && Math.abs(z.fine.fx - r.arrow.fx) < 0.12 && Math.abs(z.fine.fy - r.arrow.fy) < 0.15; })); }
+  function skipIsCoda(r) { return !!(r && r.skip && r.arrow && W && W.reps.some(function (z) { return isDA(z) && z.fine && wSameSys(z.fine, r.arrow) && Math.abs(z.fine.fx - r.arrow.fx) < 0.12; })); }
   function wskipB(q) { if (!W) return false; if (q) return !!q.skip && !skipIsCoda(q); return W.reps.some(function (r) { return r.skip && !skipIsCoda(r); }); }      // a skip that is not the coda type: the reference recording itself leaves the passage out (decided automatically)
   function wseq() { return wrec() || wskipB(); }    // the reference recording repeats as the score says
   function wpageSeq() {                                       // the pages in the order they are played when the repeats are taken: [{p: page, ev, id}]; ev = the page changes by itself when that moment is tapped
@@ -4891,6 +4891,10 @@
     if (!W || !r || !r.skip || !r.flag) return false;
     return W.reps.some(function (q) { return q !== r && (!q0 || q === q0) && !q.skip && !isDA(q) && q.arrow && wSameSys(q.arrow, r.flag) && wAutoEnd(q) && r.flag.fx >= q.arrow.fx - 0.01; });
   }
+  function wAutoFine(d) {      // the Fine of a D.C. al Fine that stands at the end of a Coda which is skipped right behind a repeat: the first time through the Coda is not played, so the Fine is reached at the same moment as the end of the skip (set by the page turn), nothing to press
+    if (!W || !d || !isDA(d) || !d.fine) return false;
+    return W.reps.some(function (q) { return q.skip && q.arrow && skipIsCoda(q) && wAutoSkipFlag(q) && wSameSys(q.arrow, d.fine); });
+  }
   function wDiag() {      // shown when no flag / arrow is being asked for although there are repeats: which taps are done (✓) and which are not (・)
     var c = function (v) { return v === undefined ? '・' : '✓'; };
     return W.reps.map(function (r) { var e = W.rev[r.id] || {}; return isDA(r) ? ('D.S./D.C.: sg' + c(e.tsg) + ' tc' + c(e.ttc) + ' dc' + c(e.tdc) + ' fi' + c(e.tfi) + ' tc2' + c(e.tc2)) : ('繰り返し' + (r.en ? '(' + r.en + ')' : '') + (r.flag ? ' p.' + r.flag.page : '') + ': 旗' + c(e.tf) + ' 括弧始' + c(e.tj) + ' 終' + c(e.ta) + ' 2回目始' + c(e.tj2) + (r.skip ? ' (飛ばす)' : '')); }).join(' / ');
@@ -4924,6 +4928,7 @@
         var dm = daMarks(r), prevK = null, KD = { sg: 'sg', fine: 'fi', tc: 'tc', dc: 'dc' };
         for (var di = 0; di < dm.length; di++) { var m = dm[di];
           if (m === 'cd') { if (wrec() && e.tc2 === undefined) return { r: r, kind: 'cd', page: r.tc.page, key: 'tc2', second: true, prev: prevK }; continue; }
+          if (m === 'fine' && e.tfi === undefined && wAutoFine(r)) continue;
           if ((m === 'sg' || m === 'tc') && wrec() && !(W.needSg && W.needSg[r.id])) continue;      /* the recording plays the D.S. through: the Segno of the first pass is found from the repeated pass, no tap for it */
           if (e[DAT[m]] === undefined) return { r: r, kind: KD[m], page: r[m].page, key: DAT[m], prev: prevK }; prevK = DAT[m]; }
         return null;
@@ -5007,7 +5012,7 @@
       var e = W.rev[r.id]; if (!e || e.ta === undefined || e.ta2 !== undefined || !wAutoEnd(r) || r.arrow.page !== pgNow || t <= e.ta + 0.5) return;
       var d1 = Math.max(1, e.ta - (last > 0 ? last : 0)), bl = Math.max(1.5, Math.min(5, 0.07 * d1, 0.4 * d1)), ts = t + 0.45 * bl;      // (the length of the last bar is taken from one time through, as it is after the repeat is cut out)
       e.ta2 = ts; autos.push({ id: r.id, key: 'ta2' });
-      W.reps.forEach(function (r5) { var e5 = W.rev[r5.id] = W.rev[r5.id] || {}; if (e5.tf === undefined && wAutoSkipFlag(r5, r)) { e5.tf = ts; e5.ta = ts + 0.15; autos.push({ id: r5.id, key: 'tf' }); autos.push({ id: r5.id, key: 'ta' }); } });
+      W.reps.forEach(function (r5) { var e5 = W.rev[r5.id] = W.rev[r5.id] || {}; if (e5.tf === undefined && wAutoSkipFlag(r5, r)) { e5.tf = ts; e5.ta = ts + 0.15; autos.push({ id: r5.id, key: 'tf' }); autos.push({ id: r5.id, key: 'ta' }); W.reps.forEach(function (d5) { var ed = W.rev[d5.id] = W.rev[d5.id] || {}; if (ed.tfi === undefined && wAutoFine(d5) && wSameSys(r5.arrow, d5.fine)) { ed.tfi = e5.ta; autos.push({ id: d5.id, key: 'tfi' }); } }); } });
       W.reps.forEach(function (r2) { var e2 = W.rev[r2.id] = W.rev[r2.id] || {}; if (r2 !== r && e2.tf === undefined && wAutoFlag(r2) && r2.flag.page === r.arrow.page + 1) { e2.tf = ts; autos.push({ id: r2.id, key: 'tf' }); } });
     });
     W.reps.forEach(function (r3) { var e3 = W.rev[r3.id] = W.rev[r3.id] || {}; if (e3.tf === undefined && wAutoPageFlag(r3) && r3.flag.page === pgNow + 1) { e3.tf = t + 0.5; autos.push({ id: r3.id, key: 'tf' }); } });      // a flag at the beginning of the next page: set by this page turn
