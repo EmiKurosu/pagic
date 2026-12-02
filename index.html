@@ -2379,11 +2379,12 @@
   var wideKey = null, wideVal = false;
   function pageWide() { if (!pkg || !maxPage) return false; if (wideKey === pkg) return wideVal; var as = []; try { for (var q = 1; q <= maxPage; q++) { var r = pageRegion(q); if (r && r.y1 > r.y0) as.push((r.x1 - r.x0) / (r.y1 - r.y0)); } } catch (e) { return false; } if (!as.length) return false; as.sort(function (x, y) { return x - y; }); wideKey = pkg; wideVal = as[as.length >> 1] > 1.1; return wideVal; }      // a score whose pages are wider than tall (landscape): it is shown one page at a time, large, never two side by side
   var twoUpOn = false, view2 = null, twoUpLast = null;
+  var fTurn = null;      // two pages that follow: a turn that came early waits until the new page's first bar has really begun (the page that is played stays until then)
   var twoMode = 'book', twoR = false, twoK = 0, twoP = 0, twoHold = false, twoHoldD = -1;      // two pages: 'book' = 1|2, 3|4, 5|6 ...; 'follow' = the page that is played stays where it is and the page to go to next is shown on the other side (left, right, left ...)
   try { if (localStorage.getItem('pagic-twomode') === 'follow') twoMode = 'follow'; } catch (e) {}
   function twoParity(k) { return k % 2 === 1 ? (k + 1 <= maxPage ? k + 1 : 0) : k - 1; }
   function twoNext(k) {      // the next page of the play order that is not the page itself (while playing)
-    try { if (running && pager && pager.turner && pager.turner.runs) { var tu = pager.turner, i; for (i = tu.disp + 1; i < tu.runs.length; i++) if (tu.runs[i][2] !== k) return tu.runs[i][2]; } } catch (e) {} return 0;
+    try { if (running && pager && pager.turner && pager.turner.runs) { var tu = pager.turner, i; for (i = (tu.runs[tu.disp] && tu.runs[tu.disp][2] !== k ? tu.disp : tu.disp + 1); i < tu.runs.length; i++) if (tu.runs[i][2] !== k) return tu.runs[i][2]; } } catch (e) {} return 0;
   }
   function twoSync(k) {      // a page has been shown: it keeps the side it was standing on; the other side gets the page that comes next
     if (twoMode !== 'follow') { twoK = k; twoP = twoParity(k); twoR = k % 2 === 0; return; }
@@ -2672,6 +2673,8 @@
   /* ---------- events from the follower ---------- */
   function onEvent(ev) {
     if (manHold.until > performance.now() && ev.kind !== 'preview' && ev.page !== shownPage && (ev.kind !== 'turn' || ev.page === manHold.from)) { log(_t('手でめくった直後なので無視: ') + 'p.' + ev.page); return; }      // you just turned by hand: the follower may not drag the page back (position corrections, or a turn back to the page you left)
+    if (twoUpOn && twoMode === 'follow' && running && ev.kind === 'turn') { try { var tu1 = pager.turner, r1 = tu1.runs[tu1.disp]; if (r1 && (pager.last.pos || 0) < r1[0]) { fTurn = ev; return; } } catch (e) {} }
+    if (ev.kind !== 'preview') fTurn = null;
     if (ev.kind === 'preview') {
       var run = pager.turner.runs[pager.turner.disp + 1], lab = pkg.order[run[0]];
       showPreview(lab, ev.page); log(_t('予告: ') + lab + ' (p.' + ev.page + ')');
@@ -3192,6 +3195,7 @@
   function sndSet(st) { if (st === sndState) return; sndState = st; var e = $('snd'); e.textContent = st === 'ok' ? _t('音は十分に聞こえています') : st === 'small' ? _t('音が小さすぎます') : ''; e.style.color = st === 'small' ? 'var(--warn)' : ''; e.style.fontWeight = st === 'small' ? '700' : ''; }
   var mSm = 1, mSmT = 0, lostT = 0, rmsHold = 1, rmsT = 0; var cvPrev = 1;
   function tick() {
+    try { if (fTurn) { var e0 = fTurn, r2 = running && twoUpOn && twoMode === 'follow' ? pager.turner.runs[pager.turner.disp] : null; if (!r2 || (pager.last.pos || 0) >= r2[0]) { fTurn = null; if (running) onEvent(e0); } } } catch (e) { fTurn = null; }
     try { if (running && twoUpOn && twoMode === 'follow') { var tp0 = twoP; twoRefresh(); if (twoP !== tp0) { pgLabel(); drawSoon(); } } } catch (e) {}      // (the other side changes while the music goes on, also when nothing else makes the page draw again)
     peelCalc(); var wasPl = document.body.classList.contains('playing'); document.body.classList.toggle('playing', !!running); if (wasPl !== !!running) { if (running) { Object.keys(adj).forEach(function (k) { delete adj[k]; }); viewSave(); } drawSoon(); }      // when playing starts (one page or two), a zoom made for writing is dropped for good (the page stands at its normal size); it does not come back afterwards
     if (pager && running) {
