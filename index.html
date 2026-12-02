@@ -328,7 +328,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v690</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v693</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -3293,6 +3293,12 @@
     repPg = shownPage;
   }
   function drawReps1(g, v, d) {
+    if (pkgSrc && !pkgSrc.rep && pkgSrc.rt && pkgSrc.rt.marks && pkgSrc.rt.marks.length) {      // a song made by tapping the bars has no repeat items, but it keeps the marks of the trial screen: draw those
+      if (repMarksHidden()) return;
+      var szR = (pkgSrc.sizes && pkgSrc.sizes[repPg - 1]) || { w: imgs[repPg - 1].naturalWidth, h: imgs[repPg - 1].naturalHeight };
+      pkgSrc.rt.marks.forEach(function (m) { if (m.page !== repPg || m.k === 'del') return; g.save(); g.globalAlpha = 1; try { rtMk(g, m, v, szR, '#e03131'); } catch (eM) {} g.restore(); });
+      return;
+    }
     if (!pkgSrc || !pkgSrc.rep) return;
     pkgSrc.rep.items.forEach(function (r) {
       var offI = !!repOff[r.id]; if (!offI && repMarksHidden()) return; if (offI && String(r.id).indexOf('rt_') !== 0) return;      // (an item that is crossed out stays on the page with a big ✕ whatever the setting says)
@@ -4933,6 +4939,7 @@
     var posOf = function (c) { var r = c.c.r, m = c.c.group ? (r.jf || r.arrow) : (c.c.kind === 'f' ? r.flag : c.c.kind === 'a' ? r.arrow : c.c.kind === 'j' ? r.jf : c.c.kind === 'sg' ? r.sg : c.c.kind === 'tc' ? r.tc : c.c.kind === 'fi' ? r.fine : c.c.kind === 'dc' ? r.dc : c.c.kind === 'cd' ? r.tc : null) || r.flag || r.sg || r.tc || { page: 99, fy: 0, fx: 0 }; var plainSec = !!c.c.second && !isDA(r) && !r.jf && c.c.kind === 'a'; if (plainSec) m = r.arrow; var sy = wSysOf(m); return [(c.c.second && !plainSec) ? 1 : 0, m.page, sy !== null ? sy : m.fy, m.fx + (plainSec ? 0.0005 : 0), c.ri]; };      // (the system of the mark, not its height: only for a page that is not analysed yet the height is used)
     cands.sort(function (a, b) { var x = posOf(a), y = posOf(b), k; for (k = 0; k < 5; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; });      // marks on the same system are ordered from left to right (the arrow of a repeat is drawn lower than the sign of a Coda that follows it)
     W.cands = cands.map(function (x) { return x.c; });
+    var c0f = cands[0].c; if (c0f.second && c0f.kind === 'a' && c0f.r && !isDA(c0f.r) && !c0f.r.jf) return c0f;      /* the second arrival of a plain repeat comes right after its first one, before any later page turn / D.C. */
     if (wrec()) { var sw0 = wstate(), nx0 = sw0.sq[sw0.ptr + 1]; if (nx0 && nx0.ev) { for (var ci = 0; ci < cands.length; ci++) { var cc = cands[ci].c; if (cc.r && cc.r.id === nx0.id && (cc.group ? cc.group.some(function (g) { return g.key === nx0.ev; }) : cc.key === nx0.ev)) return cc; } } }      /* the page turn is waiting for this very moment (e.g. the jump to the third ending): ask for it now, not for a D.S. that comes much later */
     return cands[0].c;
     function pendOne(r, e) {
@@ -4990,7 +4997,7 @@
     $('wpageimg').src = W.imgs[p - 1].data; $('wh').textContent = 'p.' + (wpartK() || p) + ' / ' + n; repMarks($('wpgmk'), p, W.reps, 30); zfPins($('wpgmk'), p);
     $('wautomsg').hidden = !preK; $('wautomsg').textContent = preK ? _t('このページでは、「ここでめくりたい」は押しません。録音が{k}ページ目に入ったら、すぐ下の「録音が{k}ページ目に入ったら、ここを押す」を押してください。').replace(/\{k\}/g, preK) : ''; $('wprenext').hidden = !preK; if (preK) $('wprenext').textContent = _t('録音が{k}ページ目に入ったら、ここを押す').replace('{k}', preK);
     var evW = false; if (rr && pend) { var sw = wstate(), nxw = sw.sq[sw.ptr + 1]; evW = !!(nxw && nxw.ev && pend.r && nxw.id === pend.r.id && (pend.group ? pend.group.some(function (g) { return g.key === nxw.ev; }) : pend.key === nxw.ev)); }      /* the page changes at the moment of this very press (back to the flag, to the second ending): its button must be there before that page is reached */
-    var showRep = !!pend && (p >= pend.page || (rr && !!pend.second) || evW);      /* a first-pass mark is asked for only from the page it stands on; the second-pass ones (after the jump back) belong to an earlier page than the one shown */ $('wrepbtns').hidden = !showRep; var has = function (k) { return !!pend && (pend.group ? pend.group.some(function (g) { return g.kind === k; }) : pend.kind === k); }; $('wflagb').hidden = !showRep || !has('f'); $('warrowb').hidden = !showRep || !has('a'); $('wjumpb').hidden = !showRep || !has('j');
+    var showRep = !!pend && (p >= pend.page || (rr && !!pend.second && !(pend.kind === 'a' && pend.r && !isDA(pend.r) && !pend.r.jf)) || evW);      /* a first-pass mark is asked for only from the page it stands on; the second-pass ones (after the jump back) belong to an earlier page than the one shown */ $('wrepbtns').hidden = !showRep; var has = function (k) { return !!pend && (pend.group ? pend.group.some(function (g) { return g.kind === k; }) : pend.kind === k); }; $('wflagb').hidden = !showRep || !has('f'); $('warrowb').hidden = !showRep || !has('a'); $('wjumpb').hidden = !showRep || !has('j');
     $('wfineb').hidden = !showRep || !has('fi'); $('wdcb').hidden = !showRep || !has('dc'); $('wsegb').hidden = !showRep || !has('sg'); $('wtcb').hidden = !showRep || !has('tc'); $('wcdb').hidden = !showRep || !has('cd');
     if (pend && pend.r && isDA(pend.r)) $('wdcb').textContent = daName(pend.r, 'dc') + _t(' の小節を弾き終えた');
     if (showRep) [['f', 'wflagb'], ['j', 'wjumpb'], ['a', 'warrowb'], ['fi', 'wfineb'], ['dc', 'wdcb'], ['sg', 'wsegb'], ['tc', 'wtcb'], ['cd', 'wcdb']].forEach(function (q) { if (has(q[0])) { var bt = $(q[1]); bt.style.borderColor = pend.r.color; bt.style.boxShadow = '0 0 0 3px ' + pend.r.color; } });
