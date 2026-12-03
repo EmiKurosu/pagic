@@ -328,7 +328,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v693</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v695</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -478,6 +478,7 @@
     <p>曲を作るときに、「繰り返し記号（あれば）」で、戻り先の小節に旗、繰り返し記号の小節に矢印を置きます。録音を聞きながら、旗の小節に入った瞬間と、矢印に着いた瞬間に、ボタンを押します。</p>
     <p>D.C. e poi la Coda のように、Coda が曲の途中に書かれている曲は、「＋ D.C. e poi la Coda（Codaが曲の途中にある）を追加」を押します。Coda の始まり、Coda の終わり（最後の小節の右端）、D.C.（曲の頭へ戻る場所）の3か所を、順にタップしてください。1回目は Coda を飛ばして進み、D.C. のあとは曲の頭から Coda の終わりまで弾いて終わります。</p>
     <p>繰り返しのある曲のお手本は、繰り返し記号までを1つのまとまり、繰り返し記号の後からをもう1つのまとまりとして、覚えさせてください。めくりをするページの最後の小節がある場合は、そこまでが1つのまとまりです。</p>
+    <p>拍をタップする方法で作った曲では、演奏画面で、繰り返しを選ぶことはできません。印は見えますが、「×」を押しても、その回だけ繰り返さない、という切り替えはできません。</p>
     <h3>D.S.・to Coda・括弧などで飛ぶ曲は、2ページ表示がおすすめです</h3>
     <p>こうした曲では、1ページずつめくる方法だと、次のことが起こります。</p>
     <ul>
@@ -1258,6 +1259,8 @@
   PageTurner.prototype._noRepeat = function () { if (this._nr === undefined) { var seen = {}, ok = true; this.runs.forEach(function (r) { if (seen[r[2]]) ok = false; seen[r[2]] = 1; }); this._nr = ok; } return this._nr; };
   PageTurner.prototype.update = function (t, pos, bps, conf, silent, match, rms) {
     if (this.unrec && this.unrec[this.disp]) return null;
+    if (!silent && conf >= 0.4) this.heardS = (this.heardS || 0) + this.dt;      /* only sound that the tracker recognises as the music counts (a click, a cough or the room do not) */      // no page is turned (or previewed) before some real sound has been heard: a start flag close to the end of the page must not turn it while nothing is being played
+    if ((this.heardS || 0) < 0.8) return null;
     if (silent) this.silTot = (this.silTot || 0) + this.dt; else { if ((this.silTot || 0) >= 1) this.relocUntil = t + 25; this.silTot = 0; }      /* after a stop of 1 s or more the player may start again from another place: for 25 s such a jump (also back, also over several pages) needs only 4 s of clear evidence */
     var reloc = RELOC && t < (this.relocUntil || -1); this._silNow = silent;
     if (this.silTurn) {      // the page was turned while the player was silent (he stopped near the end of the page, perhaps on purpose) and then he plays again from a place clearly BEFORE where he stopped: the tracker sits on the page just left, sure of itself, for 2 s -> back to that page (only within 40 s, only after a turn made in silence, so an ordinary performance never meets this)
@@ -2662,7 +2665,7 @@
     if (recOnlyRun) { setPeel(null); return; }      // recording only: no curl of the page corner either
     if (performance.now() < peelSnoozeUntil) { setPeel(null); return; }
     if (peelHold) { var pp = pager.last.pos || 0; if (pp >= peelHold.bar - 0.3 || performance.now() - peelHold.ms > 500) { var hv = peelHold; peelHold = null; shows.push([pager.last.t ? Math.round(pager.last.t * 100) / 100 : -1, hv.ev.page, 'flip']); peelFlip(function () { showPage(hv.ev.page); log(_t('めくり') + ' → p.' + hv.ev.page + ' (' + hv.ev.t.toFixed(1) + 's)'); }); } return; }       // the page turns only after the first bar of the next page has begun
-    var tu = pager.turner, disp = tu.disp; if (disp >= tu.runs.length - 1 || (tu.unrec && tu.unrec[disp])) { setPeel(null); return; }      // (a page without a recording of the player is not followed: no curl, no turn)
+    var tu = pager.turner, disp = tu.disp; if (disp >= tu.runs.length - 1 || (tu.unrec && tu.unrec[disp]) || (tu.heardS || 0) < 0.8) { setPeel(null); return; }      // (a page without a recording of the player is not followed: no curl, no turn)
     var r = tu.runs[disp], rn = tu.runs[disp + 1]; if (r[2] === rn[2] || shownPage !== r[2]) { setPeel(null); return; }
     if (twoUpOn && (twoMode === 'follow' || !playedRight() || rn[2] % 2 !== 1)) { setPeel(null); return; }      // two pages: only the right page ends in a turn (the next spread starts on the left); from the left page the right one is already there
     var bs = getRef().barStart, pos = pager.last.pos || 0, k = Math.min(Math.max(Math.floor(pos), 0), pkg.order.length - 1); var slowT = null; if (tu.slow) { if (!tu.dr || !tu.onset) { setPeel(null); return; } slowT = tu.dr.aRt + tu.dr.pace * (tu.dr.tp - tu.dr.aTp); } if (slowT !== null && tu.smoothOk && tu.runOf[k] === disp) { var tt0 = bs[k] + (pos - k) * (bs[k + 1] - bs[k]); if (tt0 > slowT) slowT = tt0; }      // the tracker has been moving steadily on this page (the turn believes it too): the curl may not lag behind it      // slow mode: the place the follower reports jumps between look-alike places, so the curl follows the same clock as the turn itself
