@@ -328,7 +328,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v695</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v696</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1358,7 +1358,8 @@
     if (cur === this.disp - 1 && pos < this.runs[cur][1] + 1 && !reloc) return null;
     if (this.slow && cur === this.disp + 1 && this.disp < this.runs.length - 1 && this._drOk()) return this._turn(t, 'turn', this.disp + 1, pos);      // slowly: the place already passed the end of the page (it skipped the turning zone) and the clock agrees that the page is nearly played
     if (cur > this.disp && this.slow && !this._drOk()) return null;      // slowly: a later page reported by the tracker (wrong notes, look-alike music) turns the page only once the clock agrees that the page is nearly played (a player who started from a flag was turned over to the next page after 4 s)
-    if (cur !== this.disp) { if (cur !== this.disp + 1 && this.strict < (reloc ? 4.0 : cur < this.disp - 1 ? 40.0 : Math.abs(cur - this.disp) > 1 ? 6.0 : 3.0)) return null; return this._turn(t, 'resync', cur, pos); }     // a jump to another page needs 3 s (more than one page away: 6 s) of clear evidence
+    if (cur !== this.disp) { if (cur === this.disp - 1 && pos >= this.runs[this.disp][0] - 1) return null;      /* just turned: the player is still finishing the last bar of the page that was left (the turn comes before the end of that bar), which is no reason to go back */
+      if (cur !== this.disp + 1 && this.strict < (reloc ? 4.0 : cur < this.disp - 1 ? 40.0 : Math.abs(cur - this.disp) > 1 ? 6.0 : 3.0)) return null; return this._turn(t, 'resync', cur, pos); }     // a jump to another page needs 3 s (more than one page away: 6 s) of clear evidence
     return null;
   };
 
@@ -6556,8 +6557,8 @@
       b.onclick = function () { if (twoMode === o[0]) return; twoMode = o[0]; try { localStorage.setItem('pagic-twomode', twoMode); } catch (e) {} twoK = 0; try { twoSync(shownPage || 1); } catch (e2) {} mark(); try { pgLabel(); drawPage(null, 0); } catch (e3) {} toast(_t('2ページ表示の方法を変えました')); };
       box.appendChild(b); });
     function mark() { Object.keys(bs).forEach(function (k) { var on = twoMode === k; bs[k].style.outline = on ? '3px solid #2a5bd7' : ''; bs[k].style.fontWeight = on ? '700' : ''; bs[k].setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
-    function vis() { var land = window.innerWidth > window.innerHeight; try { if (devPortrait()) land = false; } catch (e) {} box.hidden = !land; box.style.display = land ? 'flex' : 'none'; }      // (a 'display:flex' on the row would win over 'hidden'; so the display is set too) for now only when the tablet is held sideways (the place where two pages are shown)
-    mark(); vis(); window.addEventListener('resize', vis); window.addEventListener('orientationchange', function () { setTimeout(vis, 200); }); $('litebtn').parentNode.insertBefore(box, $('litebtn').nextSibling);
+    function vis() { var land = window.innerWidth > window.innerHeight; try { if (devPortrait()) land = false; } catch (e) {} try { if (pageWide()) land = false; } catch (e) {}      /* wide (landscape) pages: two pages never fit side by side, so there is nothing to choose */ box.hidden = !land; box.style.display = land ? 'flex' : 'none'; }      // (a 'display:flex' on the row would win over 'hidden'; so the display is set too) for now only when the tablet is held sideways (the place where two pages are shown)
+    mark(); vis(); window.addEventListener('resize', vis); window.addEventListener('orientationchange', function () { setTimeout(vis, 200); }); setInterval(vis, 1000); $('litebtn').parentNode.insertBefore(box, $('litebtn').nextSibling);
   })();
   $('diagbtn').onclick = function () { if (running) { stop(); setTimeout(lgOpen, 250); return; } lgOpen(); };
   var pkgSrc = null, repOff = {}, repTapT = {}, srcRefCache = null;     // pkgSrc = the song as saved; pkg = the song as it is played (repeats on/off applied)
