@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="ja">
 <head>
+<!-- pagic © 2026 Emi Kurosu. All rights reserved. Unauthorized copying, modification, distribution or commercial use is prohibited. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="pagic">
+<meta name="author" content="Emi Kurosu"><meta name="copyright" content="© 2026 Emi Kurosu. All rights reserved.">
 <title>pagic</title>
 <style>
   :root {
@@ -328,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v698</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v699</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -572,6 +574,7 @@
     <p>曲の一覧（本のマーク）で、曲の ↑ ボタンを押すと、曲をファイルに書き出せます。あとで「ファイルから開く」で元に戻せます。</p>
     <h3>アプリのバージョンアップを反映させるためには？</h3>
     <p>iPadをWi-Fiにつないだ状態でアプリを開くと、新しいバージョンに自動で更新されます。更新を反映させるには、ホーム画面のアプリを下から上へスワイプして、一旦完全に終了し、Wi-Fiにつないだまま開き直してください。ホーム画面のアイコンを削除すると、曲のデータが消えるので、絶対にしないでください。</p>
+    <p style="margin-top:28px;font-size:12px;color:var(--dim)">© 2026 Emi Kurosu. All rights reserved.<br>無断での複製・改変・再配布・商用利用を禁じます。</p>
   </div>
 </div>
 <div id="vhint" hidden style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center"><div style="background:#fff;color:#111;border-radius:16px;padding:22px 24px;max-width:420px;margin:16px;text-align:center;font-size:17px;line-height:1.6">動画を選ぶと、プレビュー画面が出ます。<br><b>右上の青い ✓ を押してください。</b><br><span style="color:#666;font-size:14px">（下の▶︎は再生ボタンです。押すと音が流れるだけで、選んだことになりません）</span><br><button id="vhintok" type="button" style="margin-top:14px;font-size:18px;padding:10px 36px;border-radius:12px;border:0;background:#2563eb;color:#fff">OK</button></div></div>
