@@ -330,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v699</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v701</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -420,6 +420,8 @@
       <button type="button" id="recbtn" aria-pressed="false">演奏を録音する</button><input type="checkbox" id="recon" hidden>
       <div id="recblock" style="display:grid;gap:14px"><button type="button" id="recplay">録音を聞く</button><button type="button" id="recdel" style="display:grid;gap:2px;justify-items:center"><span id="recdeltx">録音を消す</span><small id="recsaved" hidden></small></button><button type="button" id="recexp">録音を書き出す</button></div>
       <button type="button" id="printbtn">楽譜を印刷する</button>
+      <button type="button" id="flatbtn">このページの書き込みを、画像にまとめる</button>
+      <button type="button" id="flatundo">まとめる前の状態に戻す</button>
       <button type="button" id="diagbtn">動作の記録を書き出す</button>
       <div id="filemove" style="display:grid;gap:4px"></div>
       <div style="display:grid;gap:6px"><button type="button" id="micbtn">マイクのテスト</button><div id="microw" hidden style="display:none;align-items:center;gap:10px"><div id="micmeter"><i></i></div><small id="mictx" style="color:var(--dim);font-size:13px;line-height:1.4;flex:1"></small></div></div>
@@ -572,6 +574,8 @@
     <p>ブラウザ（Safari など）とホーム画面のアプリは、保存場所が別です。曲も書き込みも共有されません。最初から、ホーム画面のアイコンから開いて使ってください。曲を作った後は、バックアップを取っておくことを強くお勧めします。</p>
     <h3>曲のバックアップは？</h3>
     <p>曲の一覧（本のマーク）で、曲の ↑ ボタンを押すと、曲をファイルに書き出せます。あとで「ファイルから開く」で元に戻せます。</p>
+    <h3>書き込みが多くて、ページが重くなったときは？</h3>
+    <p>歯車の設定の「このページの書き込みを、画像にまとめる」を押すと、そのページの楽譜と書き込み（修正ペンも含む）が、1枚の画像になって、軽くなります。まとめる前の画像と書き込みは、バックアップとして残るので、「まとめる前の状態に戻す」で、そのページを元に戻せます。まとめたあとに足した書き込みは、戻すと消えます。</p>
     <h3>アプリのバージョンアップを反映させるためには？</h3>
     <p>iPadをWi-Fiにつないだ状態でアプリを開くと、新しいバージョンに自動で更新されます。更新を反映させるには、ホーム画面のアプリを下から上へスワイプして、一旦完全に終了し、Wi-Fiにつないだまま開き直してください。ホーム画面のアイコンを削除すると、曲のデータが消えるので、絶対にしないでください。</p>
     <p style="margin-top:28px;font-size:12px;color:var(--dim)">© 2026 Emi Kurosu. All rights reserved.<br>無断での複製・改変・再配布・商用利用を禁じます。</p>
@@ -5834,7 +5838,9 @@
       } catch (e) { paBusy = false; }
     }, delay == null ? 1500 : delay);
   }
+  var flatRaw = false;
   function paColor(c) {                          // "cover" strokes use the paper colour: pass it through the same adjustment
+    if (flatRaw) return c;      // (baking the writing into the picture: the picture is still the plain one, the page adjustment comes on top of it afterwards)
     var a = paOf(shownPage), m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(c || ''); if (!a || !m) return c;
     var L = paLut(a), v = a.A ? PA_PAPER : [+m[1], +m[2], +m[3]]; return 'rgb(' + L[0][v[0]] + ',' + L[1][v[1]] + ',' + L[2][v[2]] + ')';
   }
@@ -6141,6 +6147,55 @@
   $('fsback').onclick = function () { setFull(false); };
   $('fsgo').onclick = function () { $('go').click(); };
   new MutationObserver(function () { $('fsgo').textContent = $('go').textContent; $('fsgo').classList.toggle('on', $('go').classList.contains('on')); $('fsgo').classList.toggle('slowgo', $('go').classList.contains('slowgo')); }).observe($('go'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+  /* ---------- baking the writing into the page picture: a page with very much writing is slow (every stroke is drawn again each time); the picture and the writing are put together into one new picture, the old picture and the writing are kept as a backup ---------- */
+  (function () {
+    var busy = false;
+    function bkKey(p) { return 'flatbk:' + curId + ':' + p; }
+    function okSong() {
+      if (!pkg || !pkgSrc || !curId || pkg.kind !== 'song' || !pkgSrc.images || !pkg.images || pkgSrc.images.length !== pkg.images.length) { toast(_t('この曲では、使えません。')); return false; }
+      if (running) { toast(_t('演奏中はできません。')); return false; }
+      if (busy) return false; return true;
+    }
+    function reopen(p, msg) {      // the song is stored with the new picture and opened again; the page stays
+      var id = curId, text = JSON.stringify(pkgSrc);
+      store.putKey('song:' + id, text, function () { curId = id; store.putKey('lastid', id); boot(JSON.parse(text), false); setTimeout(function () { try { showPage(p); } catch (e) {} }, 700); busy = false; toast(msg); });
+    }
+    function flat() {
+      if (!okSong()) return;
+      var p = shownPage, im = imgs[p - 1], list = ink.strokes[p] || [];
+      if (!im || !im.complete || !im.naturalWidth) { toast(_t('ページを読み込み中です。少し待ってください。')); return; }
+      if (!list.length) { toast(_t('このページには、書き込みがありません。')); return; }
+      if (!confirm(_t('このページの書き込みを、画像にまとめます。まとめたあとは、書き込みを1本ずつ消すことはできません（「まとめる前の状態に戻す」で、元に戻せます）。まとめてよろしいですか？'))) return;
+      busy = true; inkFlush();
+      var w0 = im.naturalWidth, h0 = im.naturalHeight, c = document.createElement('canvas'); c.width = w0; c.height = h0;
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w0, h0); g.drawImage(im, 0, 0);
+      var v = { s: 1, ox: 0, oy: 0, pcx: 0, pcy: 0, cs: 1, sn: 0, ka: 0, kb: 0, reg: { x0: 0, y0: 0, x1: w0, y1: h0 } }, url = '';
+      flatRaw = true; try { for (var i = 0; i < list.length; i++) { try { if (inkOk(list[i])) drawOne(g, list[i], v); } catch (e1) { try { g.restore(); } catch (e2) {} } } url = c.toDataURL('image/jpeg', 0.92); } catch (e) { url = ''; } flatRaw = false;
+      if (!url || url.length < 1000) { busy = false; toast(_t('画像にまとめられませんでした。')); return; }
+      store.getKey(bkKey(p), function (old) {      // an older backup (the very first state of this page) stays
+        var keep = old || JSON.stringify({ img: pkgSrc.images[p - 1], ink: list });
+        store.putKey(bkKey(p), keep, function () {
+          store.getKey(bkKey(p), function (chk) {      // read back: only a backup that is really stored allows the change
+            if (!chk) { busy = false; toast(_t('バックアップを保存できなかったので、そのままにしました。')); return; }
+            pkgSrc.images[p - 1] = url; ink.strokes[p] = []; inkFlush();
+            reopen(p, _t('書き込みを、画像にまとめました。'));
+          });
+        });
+      });
+    }
+    function undo() {
+      if (!okSong()) return; var p = shownPage;
+      store.getKey(bkKey(p), function (t) {
+        var b = null; try { b = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!b || !b.img) { toast(_t('このページには、戻せるバックアップがありません。')); return; }
+        if (!confirm(_t('このページを、まとめる前の画像と書き込みに戻します。まとめたあとに足した書き込みは、消えます。よろしいですか？'))) return;
+        busy = true; pkgSrc.images[p - 1] = b.img; ink.strokes[p] = Array.isArray(b.ink) ? b.ink : []; inkFlush(); store.delKey(bkKey(p));
+        reopen(p, _t('まとめる前の状態に戻しました。'));
+      });
+    }
+    $('flatbtn').onclick = flat; $('flatundo').onclick = undo;
+  })();
 
   /* ---------- printing: the pages are drawn by the same code that shows them (so rotation, trimming and the pasted bars are as on the screen), once with and once without the writing and the marks ---------- */
   (function () {
