@@ -330,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v714</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v715</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -3251,7 +3251,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (lostPg) { if (!lostT) lostT = nowT; } else lostT = 0;      // the follower says it is on another page than the one shown (the turn did not come) or sits in a bar that is far too long: it is not following -> red 0 %
       var lpm = pager._lpm || (pager._lpm = (pager.ref && pager.ref.barStart) ? refLongPages(pager.ref, pkg.order, pkg.bar_page) : []), pgL = pkg.bar_page[lab], longPg = lpm.some(function (q) { return q.page === pgL; });      // the page the follower sits on is far longer than the other pages: the reference is broken there
       var notF = (lostT && nowT - lostT > 3500) || longPg;
-      var cv = (L.silent || notF) ? 0 : Math.max(0, Math.min(1, L.conf)) * Math.max(0, Math.min(1, mSm / 0.45)), pw = Math.round(100 * cv) + '%', pc = cv <= 0.3 ? '#e53935' : cv <= 0.5 ? '#fb8c00' : cv <= 0.75 ? '#fdd835' : '#43a047', pt = L.silent ? '' : pw; cvPrev = cv; cfAll(pw, pc, pt); if (cv > 0.75) { if (!grnT) grnT = nowT; else if (manHold.on && nowT - grnT >= 3000) manHold.on = false; } else grnT = 0;      // green for 3 seconds in a row: the follower may turn again
+      var cv = (L.silent || notF) ? 0 : Math.max(0, Math.min(1, L.conf)) * Math.max(0, Math.min(1, mSm / 0.45)), pw = Math.round(100 * cv) + '%', pc = cv <= 0.3 ? '#e53935' : cv <= 0.5 ? '#fb8c00' : cv <= 0.75 ? '#fdd835' : '#43a047', pt = L.silent ? '' : pw; cvPrev = cv; cfAll(pw, pc, pt); var cvQ = L.silent ? 0 : Math.max(0, Math.min(1, L.conf)) * Math.max(0, Math.min(1, mSm / 0.45)); if (cvQ > 0.75) { if (!grnT) grnT = nowT; else if (manHold.on && nowT - grnT >= 3000) manHold.on = false; } else grnT = 0;      /* (the quality of the following alone: the bar itself turns red when the follower sits on another page than the one shown, and that must not keep the hold on) */      // green for 3 seconds in a row: the follower may turn again
     } else { sndSet(''); sndHold = 100; cfAll('0', '', ''); }
     requestAnimationFrame(tick);
   }
@@ -6586,7 +6586,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     list.slice().reverse().slice(0, 5).forEach(function (r) {
       var b = document.createElement('button'), d = new Date(r.at), tr = r.trace && r.trace.length ? r.trace[r.trace.length - 1][0] : 0, sm = runStartMs(r), tm = isNaN(sm) ? '' : recDate(sm);
       b.type = 'button'; b.style.cssText = 'text-align:left;white-space:pre-line;line-height:1.4';
-      b.textContent = tm + '　' + (r.title || '') + '\n' + _t('{p}ページ目から　{s}秒　めくり{n}回').replace('{p}', r.start ? r.start.page : 1).replace('{s}', Math.round(tr)).replace('{n}', (r.turns || []).length);
+      b.textContent = tm + '　' + (r.title || '') + '\n' + _t('{p}ページ目から　{s}秒　めくり{n}回').replace('{p}', r.start ? r.start.page : 1).replace('{s}', Math.round(tr)).replace('{n}', (r.turns || []).filter(function (q) { return q.kind === 'turn'; }).length);
       b.onclick = function () { exportText('pagic-log', JSON.stringify(r), function () { box.remove(); }); }; box.appendChild(b); });      // the list closes by itself once the file has been saved (not when the share sheet is cancelled)
     var anchor = $('diagbtn'); anchor.parentNode.insertBefore(box, anchor.nextSibling);
   }
