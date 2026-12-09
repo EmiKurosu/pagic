@@ -330,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v715</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v718</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1263,9 +1263,10 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var a0 = this._sec(this.anchorPos), tg = this._sec(this.runs[this.disp][1] + this.frac), est = d.aRt + d.pace * (d.tp - d.aTp);
     return est - a0 >= 0.8 * (tg - a0);
   };
+  PageTurner.prototype.manual = function (page) { this.userLock = true; this.dr = null; this.lastGood = undefined; this.aheadS = 0; this.aheadR = -1; this.fRun = null; this.st = 0; this.dwell = 0; this.silS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; this.silTurn = null; this.anchorPos = this.runs[this.disp][0]; };      // v718: the player turned the page by hand
   PageTurner.prototype.displayedPage = function () { return this.runs[this.disp][2]; };
   PageTurner.prototype._turn = function (t, kind, to, pos) { if (kind === 'resync' && this.silTurn && to === this.silTurn.from) this.silTurn = null; if (kind === 'resync' && Math.abs(to - this.disp) > 1 && !(RELOC && t < (this.relocUntil || -1))) return null;      // a jump over several pages cannot be real (the player turns pages one by one, and a page turned by hand moves the page itself): it is the tracker being fooled by similar music, so the page stays
-  this.dr = null; this.pH = []; this.st = 0; this.dwell = 0; this.silS = 0; this.aheadS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; /* the time counted in the last bars of the page just left must not count for the next page */ this.anchorPos = kind === 'turn' ? this.runs[to][0] : pos; this.events.push({ t: t, kind: kind, from: this.disp, to: to, pos: pos }); if (kind === 'turn') this.silTurn = this._silNow ? { t: t, from: this.disp, pos: pos } : null; else this.silTurn = null; this.backS = 0; this.disp = to; return kind; };      // a turn made in silence (the player stopped near the end of the page) is remembered for a moment: see update()
+  this.dr = null; this.lastGood = undefined; this.aheadR = -1; this.fRun = null; this.pH = []; this.st = 0; this.dwell = 0; this.silS = 0; this.aheadS = 0; this.endS = 0; this.nearT = -99; this.nearF = -1; this.crossS = 0; this.inLastS = 0; /* the time counted in the last bars of the page just left must not count for the next page */ this.anchorPos = kind === 'turn' ? this.runs[to][0] : pos; this.events.push({ t: t, kind: kind, from: this.disp, to: to, pos: pos }); if (kind === 'turn') this.silTurn = this._silNow ? { t: t, from: this.disp, pos: pos } : null; else this.silTurn = null; this.backS = 0; this.disp = to; return kind; };      // a turn made in silence (the player stopped near the end of the page) is remembered for a moment: see update()
   PageTurner.prototype._noRepeat = function () { if (this._nr === undefined) { var seen = {}, ok = true; this.runs.forEach(function (r) { if (seen[r[2]]) ok = false; seen[r[2]] = 1; }); this._nr = ok; } return this._nr; };
   PageTurner.prototype.update = function (t, pos, bps, conf, silent, match, rms) {
     if (this.unrec && this.unrec[this.disp]) return null;
@@ -1308,7 +1309,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         d.w0 = d.tp; d.rt0 = rt;
       }
       var lb = this.runs[this.disp][1];
-      if (d.stall >= 8) { var est = d.aRt + d.pace * (d.tp - d.aTp); if (est >= this._sec(lb + this.frac) + (this.slow && this.late ? 3 : 0) && est < this._sec(lb + 1) + 15 + (this.slow && this.late ? 6 : 0)) return this._turn(t, 'turn', this.disp + 1, pos); }
+      /* v718: a page that was turned by hand is not turned on by the stand-in clock until the tracker has confirmed that page (sound that never matched, such as talking or other instruments, must not run the clock) */
+      if (d.stall >= 8 && !this.userLock) { var est = d.aRt + d.pace * (d.tp - d.aTp); if (est >= this._sec(lb + this.frac) + (this.slow && this.late ? 3 : 0) && est < this._sec(lb + 1) + 15 + (this.slow && this.late ? 6 : 0)) return this._turn(t, 'turn', this.disp + 1, pos); }
     }
     if (this.slow && this.late && this.barStart && this.dr && silent && this.disp < this.runs.length - 1 && (this.silS || 0) >= 0.8) {      // slowly, latest turning place: the player has stopped (the page is played) and the clock is within about 3 s of the end of the page: turn now (a player a little slower than the preset never reaches the clock's end of the page before the last chord is over)
       var dz = this.dr, estz = dz.aRt + dz.pace * (dz.tp - dz.aTp), lbz = this.runs[this.disp][1];
@@ -1320,6 +1322,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       var lb2 = this.runs[this.disp][1];
       if (!silent && jumpOk && conf >= this.confThr && pos >= (this.late ? lb2 + 1 : lb2 + this.frac - 0.15) && pos < lb2 + 2 && this._drOk()) { this.endS = (this.endS || 0) + this.dt; if (this.endS >= 0.4) { this.endS = 0; return this._turn(t, 'turn', this.disp + 1, pos); } } else this.endS = 0;
     }
+    if (this.pinPos !== undefined && !this.onset) { this.anc = { pos: this.pinPos, t: t }; this.hi = { pos: this.pinPos, t: t }; }      // until the first real sound the flag is the confirmed place: from there, a jump to somewhere the player cannot have reached is not believed (the speed limit below)
     { var conf0 = !silent && conf >= this.confThr && this.stable >= this.stableS;      // speed limit: a jump to a place the player cannot have reached since the last clearly-confirmed place (even at twice the usual pace) is not believed, and cannot turn a page
       // the limit is measured in seconds of the nominal reference, not in bars: the pseudo-bars of a page differ a lot in length (the last two bars are short), so a "bars per second" speed learned in a long bar would forbid the normal pace in the short ones
       var useS = !!this.barStart, U = useS ? function (q, p) { return q._sec(p); } : function (q, p) { return p; }, pU = U(this, pos);
@@ -1331,9 +1334,11 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (conf0 && plaus) {
         if (!this.vAnc) this.vAnc = { pos: pos, t: t }; else if (t - this.vAnc.t >= 1.5) { var vv = (pU - U(this, this.vAnc.pos)) / (t - this.vAnc.t); if (vv >= 0 && vv < (useS ? 3 : 1)) this.vEma = this.vEma ? 0.7 * this.vEma + 0.3 * vv : vv; this.vAnc = { pos: pos, t: t }; }
         this.anc = { pos: pos, t: t }; if (!this.hi || pos >= this.hi.pos || t - this.hi.t > 4) this.hi = { pos: pos, t: t };
+        if (this.runOf[Math.min(Math.max(Math.floor(pos), 0), this.order.length - 1)] === this.disp) this.lastGood = pos;
       }
       if (!plaus) { this.stable = 0; this.strict = 0; this.dwell = 0; return null; } }
-    { var nn0 = this.order.length, cur0 = this.runOf[Math.min(Math.max(Math.floor(pos), 0), nn0 - 1)], lastB = this.runs[this.disp][1];      // stuck in the last bar of the page: when the player has been in it for a long time while it still sounds like it, turn anyway
+    { var nn0 = this.order.length, cur0 = this.runOf[Math.min(Math.max(Math.floor(pos), 0), nn0 - 1)], lastB = this.runs[this.disp][1];
+      if (this.userLock && !silent && this.stable >= this.stableS && cur0 === this.disp) this.userLock = false;      // v718: the page the player turned by hand is the player's word until the tracker has confirmed that page (or the next one)      // stuck in the last bar of the page: when the player has been in it for a long time while it still sounds like it, turn anyway
       if (!this.slow && !this.late && !silent && cur0 === this.disp && this.disp < this.runs.length - 1 && pos >= lastB && pos < lastB + 1 && conf >= this.confThr) {
         this.dwell = (this.dwell || 0) + this.dt; var lim = this.dwK * Math.min(8, Math.max(3, 2.5 / Math.max(bps, 0.01)));
         if (this.dwell > lim) { this.dwell = 0; return this._turn(t, 'turn', this.disp + 1, pos); }
@@ -1352,7 +1357,9 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (cur0 === this.disp + 1 && this.disp < this.runs.length - 1 && pos < this.runs[cur0][0] + 1.5 && !silent && conf >= 0.55 && (!this.slow || (jumpOk && this._drOk())) && t - (this.nearT === undefined ? -99 : this.nearT) <= 6) { this.crossS = (this.crossS || 0) + this.dt; if (this.crossS >= 0.4) return this._turn(t, 'turn', cur0, pos); }
       else if (cur0 <= this.disp) this.crossS = Math.max(0, (this.crossS || 0) - 0.5 * this.dt); }
     if (cur0 > this.disp && !silent && conf >= (cur0 - this.disp <= 2 ? 0.2 : 0.5) && (!this.slow || this._drOk())) {      // slowly: a tracker that sits on a later page (look-alike place, wrong notes) is believed only once the clock agrees that the page is nearly played
-       this.aheadS = (this.aheadS || 0) + this.dt; if (this.aheadS >= (cur0 === this.disp + 1 ? 6 : 10)) return this._turn(t, cur0 === this.disp + 1 ? 'turn' : 'resync', cur0, pos); } else if (cur0 <= this.disp) this.aheadS = 0;      // low confidence (many wrong notes) but the tracker's place has stayed on a later page for 6 s (10 s when more than one page ahead): believe it
+      var farA = cur0 - this.disp > 1;      // v718: only sound that fits the music counts (match >= 0.7), the place must be MOVING while it counts (not standing on one spot), and a page the player turned by hand is not left for a far page
+      if (match >= 0.7) { if (this.aheadR !== cur0 || !(this.aheadS > 0)) { this.aheadR = cur0; this.aheadP0 = pos; this.aheadS = 0; } this.aheadS += this.dt; }
+      if (this.aheadS >= (cur0 === this.disp + 1 ? 6 : 10) && Math.abs(pos - this.aheadP0) >= (farA ? 1.0 : 0.3) && !(farA && this.userLock)) return this._turn(t, cur0 === this.disp + 1 ? 'turn' : 'resync', cur0, pos); } else if (cur0 <= this.disp) this.aheadS = 0;      // low confidence (many wrong notes) but the tracker's place has stayed on a later page for 6 s (10 s when more than one page ahead): believe it
     if (this.stable < (this.fastStart && t < 4 ? 0.5 : this.stableS) || silent) return null;      // started from a flag: the place is known, so the first turn need not wait for the full 1.2 s of evidence
     var n = this.order.length, cur = this.runOf[Math.min(Math.max(Math.floor(pos), 0), n - 1)];
     if (cur === this.disp && this.disp < this.runs.length - 1) {
@@ -1369,6 +1376,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (this.slow && cur === this.disp + 1 && this.disp < this.runs.length - 1 && this._drOk()) return this._turn(t, 'turn', this.disp + 1, pos);      // slowly: the place already passed the end of the page (it skipped the turning zone) and the clock agrees that the page is nearly played
     if (cur > this.disp && this.slow && !this._drOk()) return null;      // slowly: a later page reported by the tracker (wrong notes, look-alike music) turns the page only once the clock agrees that the page is nearly played (a player who started from a flag was turned over to the next page after 4 s)
     if (cur !== this.disp) { if (cur === this.disp - 1 && pos >= this.runs[this.disp][0] - 1) return null;      /* just turned: the player is still finishing the last bar of the page that was left (the turn comes before the end of that bar), which is no reason to go back */
+      if (this.userLock) return null;      // v718: a page turned by hand is not replaced by a jump (back, one page on, or far) until the tracker has confirmed that page
+      if (cur > this.disp + 1) { if (!this.fRun || this.fRun.cur !== cur) this.fRun = { cur: cur, p0: pos }; if (pos - this.fRun.p0 < 1.0) return null; } else this.fRun = null;      // v718: a jump over several pages needs the place to MOVE (1 bar) on the far page, and never replaces a page the player turned by hand
       if (cur !== this.disp + 1 && this.strict < (reloc ? 4.0 : cur < this.disp - 1 ? 40.0 : Math.abs(cur - this.disp) > 1 ? 6.0 : 3.0)) return null; return this._turn(t, 'resync', cur, pos); }     // a jump to another page needs 3 s (more than one page away: 6 s) of clear evidence
     return null;
   };
@@ -1387,7 +1396,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     { var rf0 = this.ref, ru0 = this.turner.runs, silentR = ru0.map(function (r) { var fa = Math.max(0, Math.floor(rf0.frameOfBar(r[0]))), fb = Math.min(rf0.T, Math.ceil(rf0.frameOfBar(r[1] + 1))), m = 0, q; for (q = fa * 12; q < fb * 12; q++) { if (rf0.R[q] > m) m = rf0.R[q]; if (m > 1e-4) return false; } return true; });
       if (silentR.some(function (v) { return v; })) { var un0 = this.turner.unrec || ru0.map(function () { return false; }); this.turner.unrec = un0.map(function (v, i) { return v || silentR[i]; }); } }      // a page whose reference holds no sound at all cannot be followed, whatever the song says about it
     if (pkg.recPg) { var rfg = this.ref, rug = this.turner.runs, ung = this.turner.unrec || rug.map(function () { return false; }); this.turner.unrec = ung.map(function (v, i) { return v || rfg.hasGap(rug[i][0], rug[i][1] + 1, 100); }); }      // a song made page by page: a page of which even a part has no recording is never followed and never turned
-    this.turner.fastStart = sp > 0; this.turner.anchorPos = sp;
+    this.turner.fastStart = sp > 0; this.turner.anchorPos = sp; if (opts.pinned && sp > 0) this.turner.pinPos = sp;      // the player set a flag: that place is the player's word, the follower may not run away from it
     this.turner.disp = this.turner.runOf[Math.min(Math.max(Math.floor(sp), 0), pkg.order.length - 1)];
     try { var dr0 = this.turner.disp, rr0 = this.turner.runs[dr0]; if (sp > 0 && rr0 && (this.ref.silentBetween(sp, rr0[1] + 1) || this.ref.silentBetween(sp, Math.floor(sp) + 1))) { if (!this.turner.unrec) this.turner.unrec = this.turner.runs.map(function () { return false; }); this.turner.unrec[dr0] = true; } } catch (e) {}      // the rest of this page was never learned (playing starts inside it): nothing is followed or turned there
     this.latency = this.ex.nfft / 2 / this.sr + 0.02; this.n = 0; this.onEvent = opts.onEvent || null; this.trace = []; this.prevBarSec = opts.barSec || null;
@@ -2724,7 +2733,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var workletCode = 'class P extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true;}}registerProcessor("tap",P);';
   function makePager() {
     relocApply(); var sb = startPos.pos; if (pager && running) archiveRun('restart');
-    pager = new AutoPage.AutoPager(pkg, { noiseFloor: (function () { try { return +localStorage.getItem('nf') || undefined; } catch (e) { return undefined; } })(), sampleRate: ctx.sampleRate, startPos: sb, frac: turnPar().frac, leadS: turnPar().leadS, endLeadS: turnPar().endLeadS, late: turnPar().late, dwK: turnPar().dwK, previewBars: +$('prevbars').value, barSec: tempo ? tempo.barSec : null, singleTempo: !slowOn, slowPace: slowPace(), pagePace: slowOn && slowMem ? slowMem.pages : undefined, alignerOpts: slowOn ? { rates: [0.28, 0.378, 0.51, 0.69, 0.93, 1.26, 1.7], winBars: 2.5 } : undefined, onEvent: recOnlyRun ? function () {} : onEvent });      // recording only: the follower still listens (the microphone checks need it) but nothing it finds turns a page
+    pager = new AutoPage.AutoPager(pkg, { noiseFloor: (function () { try { return +localStorage.getItem('nf') || undefined; } catch (e) { return undefined; } })(), sampleRate: ctx.sampleRate, startPos: sb, pinned: !!(startPos && startPos.mark), frac: turnPar().frac, leadS: turnPar().leadS, endLeadS: turnPar().endLeadS, late: turnPar().late, dwK: turnPar().dwK, previewBars: +$('prevbars').value, barSec: tempo ? tempo.barSec : null, singleTempo: !slowOn, slowPace: slowPace(), pagePace: slowOn && slowMem ? slowMem.pages : undefined, alignerOpts: slowOn ? { rates: [0.28, 0.378, 0.51, 0.69, 0.93, 1.26, 1.7], winBars: 2.5 } : undefined, onEvent: recOnlyRun ? function () {} : onEvent });      // recording only: the follower still listens (the microphone checks need it) but nothing it finds turns a page
     showPage(startPos.page); hidePreview(); startZonePreview();
     if (!recOnlyRun) { try { silentStartWarn(sb); } catch (e) {} }
   }
@@ -3441,7 +3450,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         if (ia2 >= 0) { startPos = { page: p, pos: ia2, mark: null, auto: true }; peelSnoozeUntil = 0; makePager(); return; }
       }
     } catch (eS) {}
-    if (pager) { var rs = pager.turner.runs, cr = pager.turner.runOf[Math.min(Math.max(Math.floor(pager.last.pos || 0), 0), pkg.order.length - 1)], bk = -1; for (var k = 0; k < rs.length; k++) if (rs[k][2] === p && (bk < 0 || Math.abs(k - cr) < Math.abs(bk - cr))) bk = k; if (bk >= 0) { pager.turner.disp = bk; pager.turner.previewed = -1; } }   // the follower continues from the page you chose
+    if (pager) { var rs = pager.turner.runs, cr = pager.turner.runOf[Math.min(Math.max(Math.floor(pager.last.pos || 0), 0), pkg.order.length - 1)], bk = -1; for (var k = 0; k < rs.length; k++) if (rs[k][2] === p && (bk < 0 || Math.abs(k - cr) < Math.abs(bk - cr))) bk = k; if (bk >= 0) { pager.turner.disp = bk; pager.turner.previewed = -1; pager.turner.manual(); } }   // the follower continues from the page you chose (and treats it as your word until it has confirmed it)
   }
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });      // iOS: no browser zoom of the whole screen (the score has its own pinch zoom)
   /* swipe on the score: to the left = next page, to the right = previous page */
