@@ -330,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v718</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v721</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1238,7 +1238,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function PageTurner(order, barPage, o) {
     o = o || {};
     this.order = order; this.barStart = o.barStart || null; this.slow = !!o.slow; this.slowPace = o.slowPace || 0.4; this.pagePace = o.pagePace || null;      // slowly: the speed learnt for single pages (page number -> speed), instead of the one fixed speed
-    this.frac = o.frac === undefined ? 0.55 : o.frac; this.leadS = o.leadS === undefined ? 0.10 : o.leadS; this.endLeadS = o.endLeadS === undefined ? 1.5 : o.endLeadS;
+    this.frac = o.frac === undefined ? 0.55 : o.frac; this.leadS = o.leadS === undefined ? 0.10 : o.leadS; this.endLeadS = o.endLeadS === undefined ? 1.5 : o.endLeadS; this.shortBarS = o.shortBarS === undefined ? 2.0 : o.shortBarS;
     this.late = !!o.late; this.dwK = o.dwK || 1;      // late = the turn waits until the player has really reached the next page (the safety turns inside the last bar are off); dwK stretches those safety times
     this.confThr = 0.5; this.matchThr = 0.5; this.stableS = 1.2; this.dt = REF_HOP / REF_SR;
     this.previewBars = o.previewBars === undefined ? 2 : o.previewBars; this.previewS = o.previewS === undefined ? 6 : o.previewS; this.previewed = -1; this.previews = [];
@@ -1353,7 +1353,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (cur0 === this.disp && pos >= lbN - 1.5 && !silent && conf >= 0.55) { this.nearT = t; if (this.nearF === undefined || this.nearF < 0) this.nearF = t; } else if (!(cur0 === this.disp && pos >= lbN - 1.5)) this.nearF = -1;
       if (cur0 === this.disp && pos >= lbN && pos < lbN + 1 && !silent && conf >= 0.55) this.inLastS = (this.inLastS || 0) + this.dt; else this.inLastS = 0;      // how long the tracker has been in the last bar without a break: a single frame (a spike) must not turn the page, and a place without any confirmation (the tracker's match is poor) has to stay in the last bar for 0.6 s first
       if (this.barStart && !this.late && cur0 === this.disp && this.disp < this.runs.length - 1 && pos >= lbN && pos < lbN + 1 && !silent && conf >= 0.55 && this.nearF >= 0 && t - this.nearF >= 1.0 && this.inLastS >= (this.stable < 0.3 ? 0.6 : 0.15) && (!this.slow || this._drOk())) {      // the same time rule with weaker evidence (the tracker has been in the last bars for 1 s already, 0.55 sure)
-        var kb2 = Math.floor(pos), rr2 = bps * (this._sec(kb2 + 1) - this._sec(kb2)); if ((this._sec(lbN + 1) - this._sec(pos)) / Math.max(rr2, 0.25) <= this.endLeadS) return this._turn(t, 'turn', this.disp + 1, pos); }
+        var kb2 = Math.floor(pos), rr2 = bps * (this._sec(kb2 + 1) - this._sec(kb2)); if ((this._sec(lbN + 1) - this._sec(pos)) / Math.max(rr2, 0.25) <= this.endLeadS && (bps * this.shortBarS >= 1 || (this.pinPos !== undefined && this.pinPos >= lbN && this.pinPos < lbN + 1))) return this._turn(t, 'turn', this.disp + 1, pos); }      // v721: the 1.5 s before the end rule is only for VERY SHORT last bars (a bar of the player's pace lasts 1/bps seconds, so short = bps * 2 s >= 1); a start flag set in the last bar keeps the old rule, so the first turn after such a start still comes early); a long last bar is turned at the usual place (frac)
       if (cur0 === this.disp + 1 && this.disp < this.runs.length - 1 && pos < this.runs[cur0][0] + 1.5 && !silent && conf >= 0.55 && (!this.slow || (jumpOk && this._drOk())) && t - (this.nearT === undefined ? -99 : this.nearT) <= 6) { this.crossS = (this.crossS || 0) + this.dt; if (this.crossS >= 0.4) return this._turn(t, 'turn', cur0, pos); }
       else if (cur0 <= this.disp) this.crossS = Math.max(0, (this.crossS || 0) - 0.5 * this.dt); }
     if (cur0 > this.disp && !silent && conf >= (cur0 - this.disp <= 2 ? 0.2 : 0.5) && (!this.slow || this._drOk())) {      // slowly: a tracker that sits on a later page (look-alike place, wrong notes) is believed only once the clock agrees that the page is nearly played
@@ -1369,7 +1369,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         return 'preview';
       }
       var tl = Infinity; if (this.barStart && pos >= last) { var kb = Math.floor(pos), rr = bps * (this._sec(kb + 1) - this._sec(kb)); tl = (this._sec(last + 1) - this._sec(pos)) / Math.max(rr, 0.25); }      // real seconds left on this page (reference seconds / the speed of the player): a page that ends with very short bars is turned 1.5 s before its end, whatever the fraction says
-      if ((pos + bps * this.leadS >= last + this.frac || tl <= this.endLeadS) && pos < last + 1 && (!this.slow || this._drOk())) return this._turn(t, 'turn', this.disp + 1, pos);
+      if ((pos + bps * this.leadS >= last + this.frac || (tl <= this.endLeadS && (bps * this.shortBarS >= 1 || (this.pinPos !== undefined && this.pinPos >= last && this.pinPos < last + 1)))) && pos < last + 1 && (!this.slow || this._drOk())) return this._turn(t, 'turn', this.disp + 1, pos);
       return null;
     }
     if (cur === this.disp - 1 && pos < this.runs[cur][1] + 1 && !reloc) return null;
@@ -3806,7 +3806,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (p.rep && p.rep.items) W.reps = p.rep.items.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });
       else if (p.repMarks && p.repMarks.length) W.reps = p.repMarks.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; });      // a song made without a recording keeps the positions of its marks (the times come with the recording)
       var ps = $('wpartsel'); ps.innerHTML = '';
-      if (p.recPg) { var firstNo = 0; var oall = document.createElement('option'); oall.value = '0'; oall.textContent = _t('全曲を通して覚える'); ps.appendChild(oall); for (var kr = 1; kr <= W.imgs.length; kr++) { var orr = document.createElement('option'); orr.value = '' + kr; var rec = p.recPg.indexOf(kr) >= 0; orr.textContent = _t('{a}ページ目の録音を登録する').replace('{a}', fwNum(kr)) + (rec ? _t('（登録ずみ・やり直し）') : _t('（まだ録音がありません）')); if (!rec && !firstNo) firstNo = kr; ps.appendChild(orr); } ps.value = '' + (preK || firstNo || 1); }
+      if (p.recPg) { var firstNo = 0; var oall = document.createElement('option'); oall.value = '0'; oall.textContent = _t('全曲を通して覚える'); ps.appendChild(oall); for (var kr = 1; kr <= W.imgs.length; kr++) { var orr = document.createElement('option'); orr.value = '' + kr; var rec = p.recPg.indexOf(kr) >= 0; orr.textContent = _t('{a}ページ目の録音を登録する').replace('{a}', fwNum(kr)) + (rec ? _t('（登録ずみ・やり直し）') : _t('（まだ録音がありません）')); if (!rec && !firstNo) firstNo = kr; ps.appendChild(orr); } ps.value = '' + (preK || 0);      /* default: the whole song (not page by page) */ }
       else { var o0 = document.createElement('option'); o0.value = '0'; o0.textContent = _t('全ページ'); ps.appendChild(o0); var oR = document.createElement('option'); oR.value = 'r'; oR.textContent = _t('楽譜上で指定する'); ps.appendChild(oR);
       for (var kq = 1; kq <= W.imgs.length; kq++) { var oq = document.createElement('option'); oq.value = '' + kq; oq.textContent = _t('{a}ページ目').replace('{a}', fwNum(kq)); ps.appendChild(oq); } }
       var hasRep = !!(p.rep && p.rep.items && p.rep.items.length); $('wpartbox').hidden = false; $('wpartbox').style.display = 'grid'; if (preK && !p.recPg) ps.value = '' + preK; wpartNote();
@@ -3861,6 +3861,14 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     W.reps = d.reps || []; wthumbs(); wcheck(); wreplist(); $('wsetmsg').textContent = _t('作りかけの曲です。録音がなくても、「録音なしで曲を作る」を押すと、すぐ開いて練習できます。録音があるときは、録音を選んで③から続けてください。') + (nUf ? ' ' + _t('並べ替えた楽譜のページ（{n}枚）は消しました。元の楽譜の写真を、もう一度選んでください。').replace('{n}', nUf) : '');
   }
   $('wtitle').addEventListener('input', wDraftSave);
+  $('wtitle').addEventListener('change', function () {      // redo mode: a new song name is applied at once (the screen says so); before, it only counted after "apply"
+    if (!(W && W.redoId && W.srcSong)) return;
+    var p = W.srcSong, id = W.redoId, oldT = p.title, newT = this.value.trim(), n = p.order.length; if (!newT || newT === oldT) return;
+    ['ink:', 'view:', 'padj:', 'geo:'].forEach(function (pf) { store.getKey(pf + oldT + ':' + n, function (v) { if (v) { store.putKey(pf + newT + ':' + n, v); store.delKey(pf + oldT + ':' + n); } }); });
+    store.delKey('mode:' + oldT + ':' + (p.nkey || n)); store.putKey('mode:' + newT + ':' + (p.nkey || n), $('wtempomode').value === 'wide' ? 'wide' : 'single');
+    p.title = newT; var le = lib.filter(function (x) { return x.id === id; })[0]; if (le) { le.title = newT; libSave(); }
+    store.putKey('song:' + id, JSON.stringify(p), function () { toast(_t('曲に反映しました')); });
+  });
   var lbI = 0;
   function lbShut() {                                          // closing: the picture shrinks step by step into its small thumbnail, so that you can see which one it was
     var lb = $('lightbox'), im = $('lbimg'), th = $('wthumbs').querySelectorAll('img')[lbI];
