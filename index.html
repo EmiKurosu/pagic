@@ -289,6 +289,12 @@
   #wthumbs button { position: absolute; top: -6px; right: -6px; min-height: 26px; width: 26px; padding: 0; border-radius: 13px; font-size: 14px; }
   #wtapview, #wsetup { display: grid; gap: 10px; }
   #wpgwrap, #repstage { position: relative; justify-self: center; line-height: 0; max-width: 100%; }
+  #wpgrow { display: flex; gap: 10px; justify-content: center; align-items: flex-start; min-width: 0; }      /* v728: the played page and the next one side by side */
+  #wpgrow > div { min-width: 0; flex: 0 1 auto; position: relative; line-height: 0; }
+  #wpgrow > div[hidden] { display: none; }
+  #wpgrow.two > div { max-width: 49.5%; }
+  #wpageimg2 { display: block; width: auto; max-width: 100%; max-height: 68vh; background: #0d0e11; border-radius: 8px; border: 1px solid var(--line); }
+  #wpgmk2 { position: absolute; inset: 0; pointer-events: none; }
   #wpageimg { display: block; width: auto; max-width: 100%; max-height: 68vh; background: #0d0e11; border-radius: 8px; border: 1px solid var(--line); }
   #wpgmk, #repmk { position: absolute; inset: 0; pointer-events: none; }
   #wmulti { display: flex; gap: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; scroll-snap-type: x proximity; }
@@ -330,7 +336,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v727</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v728</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -749,7 +755,7 @@
         <div class="wrow" style="padding-right:84px"><button type="button" id="wbtback">↩ やり直す（区切りまで戻る）</button><button type="button" id="wbtpause">⏸ 一時停止</button><button type="button" id="wbtfin" hidden>1拍目を最後までタップした（曲を作る）</button><button type="button" id="wbtdone" hidden>できた（曲を作る）</button></div>
         <div id="wbtmsg" style="min-height:1.4em;padding-right:84px"></div>
       </div>
-      <div id="wpgwrap"><img id="wpageimg" alt="楽譜のページ"><div id="wpgmk"></div><div id="wautomsg" hidden></div></div>
+      <div id="wpgrow"><div id="wpgwrap"><img id="wpageimg" alt="楽譜のページ"><div id="wpgmk"></div><div id="wautomsg" hidden></div></div><div id="wpgwrap2" hidden><img id="wpageimg2" alt="次のページ"><div id="wpgmk2"></div></div></div>
       <div id="wmulti" hidden></div>
       <div class="wrow" id="wrepbtns" hidden><button type="button" id="wflagb">ここから繰り返す（旗のマークの位置）</button><button type="button" id="wsegb">Segno の小節に着いた</button><button type="button" id="wtcb">To Coda の小節を弾き終えた</button><button type="button" id="wcdb">もう一度 To Coda を弾き終えて、Coda へ飛んだ</button><button type="button" id="wfineb">Fine の小節を弾き終えた</button><button type="button" id="wdcb">D.C. の小節を弾き終えた</button><button type="button" id="wjumpb">第一括弧はここから、に着いた</button><button type="button" id="warrowb">矢印（繰り返し記号・第一括弧はここまで）に着いた</button></div>
       <button type="button" id="wtap">タップ</button>
@@ -5046,6 +5052,11 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var n = W.imgs.length, nT = wnT(), k = W.taps.length, p = wpage(), pend = wrepPending(), done = k >= nT && !pend, dn2 = done || (wNoTurn() && !pend), rr = wseq();
     var preK = wPreK(); wMulti();      // the pin where playing starts is on an earlier page: that page is shown first (the app turns it by itself, no tap)
     $('wpageimg').src = W.imgs[p - 1].data; $('wh').textContent = 'p.' + (wpartK() || p) + ' / ' + n; repMarks($('wpgmk'), p, W.reps, 30); zfPins($('wpgmk'), p);
+    try {      /* v728: the next page beside it (the first bars of the next page can be needed at once) */
+      var w1 = $('wpgwrap'), two = p < n && !w1.hidden && w1.style.display !== 'none' && !(W.mic);
+      $('wpgwrap2').hidden = !two; $('wpgrow').classList.toggle('two', two);
+      if (two) { $('wpageimg2').src = W.imgs[p].data; repMarks($('wpgmk2'), p + 1, W.reps, 30); zfPins($('wpgmk2'), p + 1); } else { $('wpgmk2').innerHTML = ''; }
+    } catch (e2) {}
     $('wautomsg').hidden = !preK; $('wautomsg').textContent = preK ? _t('このページでは、「ここでめくりたい」は押しません。録音が{k}ページ目に入ったら、すぐ下の「録音が{k}ページ目に入ったら、ここを押す」を押してください。').replace(/\{k\}/g, preK) : ''; $('wprenext').hidden = !preK; if (preK) $('wprenext').textContent = _t('録音が{k}ページ目に入ったら、ここを押す').replace('{k}', preK);
     var evW = false; if (rr && pend) { var sw = wstate(), nxw = sw.sq[sw.ptr + 1]; evW = !!(nxw && nxw.ev && pend.r && nxw.id === pend.r.id && (pend.group ? pend.group.some(function (g) { return g.key === nxw.ev; }) : pend.key === nxw.ev)); }      /* the page changes at the moment of this very press (back to the flag, to the second ending): its button must be there before that page is reached */
     var showRep = !!pend && (p >= pend.page || (rr && !!pend.second && !(pend.kind === 'a' && pend.r && !isDA(pend.r) && !pend.r.jf)) || evW);      /* a first-pass mark is asked for only from the page it stands on; the second-pass ones (after the jump back) belong to an earlier page than the one shown */ $('wrepbtns').hidden = !showRep; var has = function (k) { return !!pend && (pend.group ? pend.group.some(function (g) { return g.kind === k; }) : pend.kind === k); }; $('wflagb').hidden = !showRep || !has('f'); $('warrowb').hidden = !showRep || !has('a'); $('wjumpb').hidden = !showRep || !has('j');
@@ -5179,7 +5190,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (!W) return; if (!W.btOn || !W.btP) { $('wbt').hidden = true; $('wbtrow').hidden = true; $('wpgwrap').style.display = ''; return; }      // (the old way: nothing of the bar-tap way is shown)
     if (W.btPick === undefined) { var sv = null; try { sv = localStorage.getItem(wbtPickKey()); } catch (e) {} W.btPick = sv === null ? wbtPickGuess(W.btP) : sv === '1'; }      // (remembered per title; first a guess from the length of the first bar)
     $('wbtpick').checked = !!W.btPick;
-    var can = !!W.btP && !wpartK(), on = can && !!W.btOn; $('wbtrow').hidden = true; $('wbt').hidden = !on; $('wpgwrap').style.display = on ? 'none' : '';
+    var can = !!W.btP && !wpartK(), on = can && !!W.btOn; $('wbtrow').hidden = true; $('wbt').hidden = !on; $('wpgwrap').style.display = on ? 'none' : ''; if (on) $('wpgwrap2').hidden = true;
     if (!on) return;
     $('wrepbtns').hidden = true; $('wtap').style.display = 'none';
     var B = W.bt = W.bt || wbtNew(), P = W.btP, N = P.flat.length, j = B.times.length, cur = P.flat[Math.min(j, N - 1)];
