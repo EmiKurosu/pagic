@@ -301,6 +301,10 @@
   #wmulti img { display: block; max-width: 100%; max-height: 68vh; background: #0d0e11; border-radius: 8px; border: 1px solid var(--line); }
   #wmulti .wmm { position: absolute; left: 6%; right: 6%; top: 50%; transform: translateY(-50%); padding: 10px 8px; border-radius: 10px; background: rgba(20,24,34,.82); color: #fff; font-size: clamp(13px, 2.4vw, 22px); font-weight: 700; line-height: 1.5; text-align: center; pointer-events: none; }
   #wautomsg { position: absolute; left: 6%; right: 6%; top: 50%; transform: translateY(-50%); padding: 16px 14px; border-radius: 12px; background: rgba(20,24,34,.82); color: #fff; font-size: clamp(18px, 3.2vw, 28px); font-weight: 700; line-height: 1.5; text-align: center; pointer-events: none; }
+  .rmk.wnext { pointer-events: auto; touch-action: none; cursor: pointer; z-index: 5; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 3px #e11d1d); }
+  .rmk.wnext::before { content: ''; position: absolute; inset: -30px; }
+  .rmk.wnext::after { content: ''; position: absolute; inset: -12px; border: 4px solid #e11d1d; border-radius: 50%; pointer-events: none; animation: wnp 1s ease-in-out infinite; }
+  @keyframes wnp { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
   .rmk { position: absolute; line-height: 0; filter: drop-shadow(0 0 2px #fff); }
   #repw { position: fixed; inset: 0; z-index: 42; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   #repw[hidden], #repw button[hidden] { display: none; }
@@ -334,7 +338,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v743</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v746</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -4967,6 +4971,31 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (!W || !d || !isDA(d) || !d.fine) return false;
     return W.reps.some(function (q) { return q.skip && q.arrow && skipIsCoda(q) && wAutoSkipFlag(q) && wSameSys(q.arrow, d.fine); });
   }
+  function wMarkHi(pend, showRep) {      /* v745: the mark that is asked for next is ringed in red on the score and can be tapped there (the big buttons below still work) */
+    var K = { f: ['f', 'k'], a: ['a', 'e'], j: ['j'], fi: ['F'], dc: ['D'], sg: ['S'], tc: ['T'], cd: ['C'] }, MK = { f: 'flag', a: 'arrow', j: 'jf', fi: 'fine', dc: 'dc', sg: 'sg', tc: 'tc', cd: 'cd' };
+    var kinds = !pend ? [] : pend.group ? pend.group.map(function (g) { return g.kind; }) : [pend.kind];
+    var boxes = [['wpgmk', 0], ['wpgmk2', 1]].map(function (z) { return [$(z[0]), wpage() + z[1]]; });
+    Array.prototype.forEach.call(document.querySelectorAll('#wmulti .wmp'), function (col) { var mk = col.querySelector('.wmk'); if (mk) boxes.push([mk, +col.dataset.pg]); });
+    boxes.forEach(function (z) { var box = z[0]; if (!box) return;
+      Array.prototype.forEach.call(box.querySelectorAll('.rmk'), function (d) { d.classList.remove('wnext'); d.onpointerdown = null; });
+      if (!showRep || !pend) return;
+      Array.prototype.forEach.call(box.querySelectorAll('.rmk'), function (d) {
+        if (d.dataset.rid !== pend.r.id) return;
+        kinds.forEach(function (k) { if ((K[k] || []).indexOf(d.dataset.q) < 0) return; var m = pend.r[MK[k]]; if (!m || m.page !== z[1]) return;
+          d.classList.add('wnext'); d.onpointerdown = function (ev) { ev.preventDefault(); ev.stopPropagation(); wrepTap(k); }; });
+      }); });
+  }
+  function wPartNext() {      /* v746: one page is learned again: the marks that stand on THAT page are asked for (before the page turn is tapped); they are not required (the old times stay when they are not pressed) */
+    var K = wpartK(); if (!K || !W || W.frozen || W.partMerged || (W.taps && W.taps.length)) return null;
+    var KT = [['flag', 'tf', 'f'], ['jf', 'tj', 'j'], ['arrow', 'ta', 'a'], ['sg', 'tsg', 'sg'], ['tc', 'ttc', 'tc'], ['fine', 'tfi', 'fi'], ['dc', 'tdc', 'dc']], c = [];
+    W.reps.forEach(function (r) { if (r.skip) return; var e = W.rev[r.id] || {};
+      KT.forEach(function (z) { var m = r[z[0]]; if (!m || m.page !== K || e[z[1]] !== undefined) return; if (z[0] === 'flag' && m.fy <= 0.3 && m.fx <= 0.3) return; if (z[0] === 'jf' && isDA(r)) return; if (z[0] === 'fine' && wFineRep(r)) return; if ((z[0] === 'sg' || z[0] === 'tc' || z[0] === 'fine' || z[0] === 'dc') && !isDA(r)) return; c.push({ r: r, kind: z[2], page: K, key: z[1], m: m }); }); });
+    if (!c.length) return null; c.sort(function (a, b) { return wBefore(a.m, b.m) ? -1 : wBefore(b.m, a.m) ? 1 : 0; }); return c[0];
+  }
+  function wFineRep(d) {      // v744: the plain repeat whose arrow stands at the Fine of this D.C. / D.S. al Fine (same system, almost the same place)
+    if (!W || !d || !isDA(d) || !d.fine || (d.da || 'fine').indexOf('coda') >= 0) return null; var f = null;
+    W.reps.forEach(function (q) { if (!f && q !== d && !q.skip && !isDA(q) && q.arrow && wSameSys(q.arrow, d.fine) && Math.abs(q.arrow.fx - d.fine.fx) < 0.1) f = q; }); return f;
+  }
   function wDiag() {      // shown when no flag / arrow is being asked for although there are repeats: which taps are done (✓) and which are not (・)
     var c = function (v) { return v === undefined ? '・' : '✓'; };
     return W.reps.map(function (r) { var e = W.rev[r.id] || {}; return isDA(r) ? ('D.S./D.C.: sg' + c(e.tsg) + ' tc' + c(e.ttc) + ' dc' + c(e.tdc) + ' fi' + c(e.tfi) + ' tc2' + c(e.tc2)) : ('繰り返し' + (r.en ? '(' + r.en + ')' : '') + (r.flag ? ' p.' + r.flag.page : '') + ': 旗' + c(e.tf) + ' 括弧始' + c(e.tj) + ' 終' + c(e.ta) + ' 2回目始' + c(e.tj2) + (r.skip ? ' (飛ばす)' : '')); }).join(' / ');
@@ -4997,11 +5026,11 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (c === 'wait') { wait = true; W.pendWhy = 'ページをめくると決まる旗があります（' + (r.flag ? r.flag.page + 'ページ目' : '') + '）。それまで、後ろの印は聞きません。'; return; } if (c && c !== 'auto') cands.push({ c: c, ri: ri });
     });
     if (!cands.length) return null;      /* (an automatic flag that waits for its page turn only holds back what comes after it in the list, not what comes before it) */
-    var posOf = function (c) { var r = c.c.r, m = c.c.group ? (r.jf || r.arrow) : (c.c.kind === 'f' ? r.flag : c.c.kind === 'a' ? r.arrow : c.c.kind === 'j' ? r.jf : c.c.kind === 'sg' ? r.sg : c.c.kind === 'tc' ? r.tc : c.c.kind === 'fi' ? r.fine : c.c.kind === 'dc' ? r.dc : c.c.kind === 'cd' ? r.tc : null) || r.flag || r.sg || r.tc || { page: 99, fy: 0, fx: 0 }; var plainSec = !!c.c.second && !isDA(r) && !r.jf && c.c.kind === 'a'; if (plainSec) m = r.arrow; var sy = wSysOf(m); return [(c.c.second && !plainSec) ? 1 : 0, m.page, sy !== null ? sy : m.fy, m.fx + (plainSec ? 0.0005 : 0), c.ri]; };      // (the system of the mark, not its height: only for a page that is not analysed yet the height is used)
-    cands.sort(function (a, b) { var x = posOf(a), y = posOf(b), k; for (k = 0; k < 5; k++) if (x[k] !== y[k]) return x[k] - y[k]; return 0; });      // marks on the same system are ordered from left to right (the arrow of a repeat is drawn lower than the sign of a Coda that follows it)
+    var posOf = function (c) { var r = c.c.r, m = c.c.group ? (r.jf || r.arrow) : (c.c.kind === 'f' ? r.flag : c.c.kind === 'a' ? r.arrow : c.c.kind === 'j' ? r.jf : c.c.kind === 'sg' ? r.sg : c.c.kind === 'tc' ? r.tc : c.c.kind === 'fi' ? r.fine : c.c.kind === 'dc' ? r.dc : c.c.kind === 'cd' ? r.tc : null) || r.flag || r.sg || r.tc || { page: 99, fy: 0, fx: 0 }; var plainSec = !!c.c.second && !isDA(r) && ((!r.jf && c.c.kind === 'a') || (r.jf && c.c.kind === 'j')); if (plainSec) m = r.arrow;      /* v744: the start of the second ending is reached right after the first ending's end, in reading order */ return { s: (c.c.second && !plainSec) ? 1 : 0, p: m.page, m: m, x: m.fx + (plainSec ? 0.0005 : 0), ri: c.ri }; };      // (the system of the mark, not its height: only for a page that is not analysed yet the height is used)
+    cands.sort(function (a, b) { var x = posOf(a), y = posOf(b); if (x.s !== y.s) return x.s - y.s; if (x.p !== y.p) return x.p - y.p; var sa = wSysOf(x.m), sb = wSysOf(y.m); if (sa !== null && sb !== null) { if (sa !== sb) return sa - sb; } else if (x.m.fy !== y.m.fy) return x.m.fy - y.m.fy; if (x.x !== y.x) return x.x - y.x; return x.ri - y.ri; });      /* v744: the systems are compared with each other, or - when one mark lies outside every system (a D.C. written below the last staff) - the heights; before, a system number was compared with a height, and a D.C. at the bottom of the page was asked before the first ending that comes earlier in the line */      // marks on the same system are ordered from left to right (the arrow of a repeat is drawn lower than the sign of a Coda that follows it)
     W.cands = cands.map(function (x) { return x.c; });
     var c0f = cands[0].c; if (c0f.second && c0f.kind === 'a' && c0f.r && !isDA(c0f.r) && !c0f.r.jf) return c0f;      /* the second arrival of a plain repeat comes right after its first one, before any later page turn / D.C. */
-    if (wrec()) { var sw0 = wstate(), nx0 = sw0.sq[sw0.ptr + 1]; if (nx0 && nx0.ev) { for (var ci = 0; ci < cands.length; ci++) { var cc = cands[ci].c; if (cc.r && cc.r.id === nx0.id && (cc.group ? cc.group.some(function (g) { return g.key === nx0.ev; }) : cc.key === nx0.ev)) return cc; } } }      /* the page turn is waiting for this very moment (e.g. the jump to the third ending): ask for it now, not for a D.S. that comes much later */
+    if (wrec()) { var sw0 = wstate(), nx0 = sw0.sq[sw0.ptr + 1]; if (nx0 && nx0.ev) { for (var ci = 0; ci < cands.length; ci++) { var cc = cands[ci].c; if (cc.r && cc.r.id === nx0.id && (cc.group ? cc.group.some(function (g) { return g.key === nx0.ev; }) : cc.key === nx0.ev)) { var cf = cands[0].c; if (ci > 0 && !isDA(cf.r) && cf.page === cc.page) break; return cc; } } } }      /* v744: (not when a mark of an ordinary repeat that comes EARLIER on the same page is still waiting: a first ending that stands before the D.C. on the last page is pressed first) */      /* the page turn is waiting for this very moment (e.g. the jump to the third ending): ask for it now, not for a D.S. that comes much later */
     return cands[0].c;
     function pendOne(r, e) {
       if (isDA(r)) {
@@ -5009,6 +5038,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         for (var di = 0; di < dm.length; di++) { var m = dm[di];
           if (m === 'cd') { if (wrec() && e.tc2 === undefined) return { r: r, kind: 'cd', page: r.tc.page, key: 'tc2', second: true, prev: prevK }; continue; }
           if (m === 'fine' && e.tfi === undefined && wAutoFine(r)) continue;
+          if (m === 'fine' && e.tfi === undefined && wrec()) { var qf = wFineRep(r); if (qf) { var eqf = W.rev[qf.id]; if (eqf && eqf.ta !== undefined) e.tfi = eqf.ta; continue; } }      /* v744: the Fine stands at the end of a repeat (the same bar as its arrow): the Fine of the first pass is reached at the moment of that arrow, so it is not asked for (it would have to be pressed together with the arrow) */
           if ((m === 'sg' || m === 'tc') && wrec() && !(W.needSg && W.needSg[r.id])) continue;      /* the recording plays the D.S. through: the Segno of the first pass is found from the repeated pass, no tap for it */
           if (e[DAT[m]] === undefined) return { r: r, kind: KD[m], page: r[m].page, key: DAT[m], prev: prevK }; prevK = DAT[m]; }
         return null;
@@ -5053,7 +5083,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function wupdate() { if (W && W.btBusy) return; wupdate0(); try { wbtShow(); } catch (e) {} if (W && W.err) $('wstat').textContent = '⚠ ' + W.err; }       // an error stays on the screen (the microphone view rewrites the status line twice a second)
   function wupdate0() {
     if (!W) return; try { W.imgs.forEach(function (im, i) { wSysOf({ page: i + 1, fy: 0 }); }); } catch (eS0) {}
-    var n = W.imgs.length, nT = wnT(), k = W.taps.length, p = wpage(), pend = wrepPending(), done = k >= nT && !pend, dn2 = done || (wNoTurn() && !pend), rr = wseq();
+    var n = W.imgs.length, nT = wnT(), k = W.taps.length, p = wpage(), pend = wrepPending(), done = k >= nT && !pend, dn2 = done || (wNoTurn() && !pend), rr = wseq(); if (!pend && wpartK()) pend = wPartNext();      /* (v746: shown, but does not hold back "Fertig") */
     var preK = wPreK(); wMulti();      // the pin where playing starts is on an earlier page: that page is shown first (the app turns it by itself, no tap)
     $('wpageimg').src = W.imgs[p - 1].data; $('wh').textContent = 'p.' + (wpartK() || p) + ' / ' + n; repMarks($('wpgmk'), p, W.reps, 30); zfPins($('wpgmk'), p);
     try {      /* v728: the next page beside it (the first bars of the next page can be needed at once) */
@@ -5067,6 +5097,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     $('wfineb').hidden = !showRep || !has('fi'); $('wdcb').hidden = !showRep || !has('dc'); $('wsegb').hidden = !showRep || !has('sg'); $('wtcb').hidden = !showRep || !has('tc'); $('wcdb').hidden = !showRep || !has('cd');
     if (pend && pend.r && isDA(pend.r)) $('wdcb').textContent = daName(pend.r, 'dc') + _t(' の小節を弾き終えた');
     if (showRep) [['f', 'wflagb'], ['j', 'wjumpb'], ['a', 'warrowb'], ['fi', 'wfineb'], ['dc', 'wdcb'], ['sg', 'wsegb'], ['tc', 'wtcb'], ['cd', 'wcdb']].forEach(function (q) { if (has(q[0])) { var bt = $(q[1]); bt.style.borderColor = pend.r.color; bt.style.boxShadow = '0 0 0 3px ' + pend.r.color; } });
+    try { wMarkHi(pend, showRep); } catch (eH) {}
     var skp = !!pend && !!pend.r && !!pend.r.skip;
     $('wflagb').textContent = skp ? (wskipB(pend.r) ? _t('ここで飛ばした') : _t('ここから飛ばす（[ の位置）')) : _t('ここから繰り返す（旗のマークの位置）'); $('warrowb').textContent = skp ? _t('ここまで飛ばした（] の位置）') : _t('矢印（繰り返し記号・第一括弧はここまで）に着いた').replace('第一括弧', enNameK(pend)); $('wjumpb').textContent = _t('第一括弧はここから、に着いた').replace('第一括弧', enNameK(pend));
     var t = $('wtap'); t.style.display = (showRep && pend && !wpartK() && pend.page === p) ? 'none' : '';      // a mark has to be pressed first: the turn button waits
@@ -5105,7 +5136,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     W.taps.push(t); W.log.push({ k: 't', t: t, auto: autos }); wupdate();
   };
   function wrepTap(kind) {
-    var pend = wrepPending(); if (!pend) return; if (pend.group) { var gm = pend.group.filter(function (g) { return g.kind === kind; })[0]; if (!gm) return; pend = { r: pend.r, kind: gm.kind, key: gm.key, prev: gm.prev }; } else if (pend.kind !== kind) return; var t = wtapTime(); if (t === null) return;
+    var pend = wrepPending() || (wpartK() ? wPartNext() : null); if (!pend) return; if (pend.group) { var gm = pend.group.filter(function (g) { return g.kind === kind; })[0]; if (!gm) return; pend = { r: pend.r, kind: gm.kind, key: gm.key, prev: gm.prev }; } else if (pend.kind !== kind) return; var t = wtapTime(); if (t === null) return;
     var ev0 = W.rev[pend.r.id] || {}, prevK = pend.prev ? ev0[pend.prev] : 0;
     if (t < wlastT() + 0.03 || (kind !== 'f' && t < (prevK || 0) + 0.5)) { var mm = $('wstat'); wupdate(); mm.textContent = _t('⚠ 前の印より後ろの位置で押してください（今の再生位置は、前の印より前か、ほぼ同じです）。') + mm.textContent; return; }
     var e = W.rev[pend.r.id] = W.rev[pend.r.id] || {}; e[pend.key] = t; W.log.push({ k: kind, id: pend.r.id, t: t, key: pend.key });
@@ -5442,7 +5473,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (segSec > limSec) throw new Error(_t('このページに入れようとしている録音が、長すぎます（約{n}秒）。録音の、このページより前の部分まで入っているようです。「録音の途中から聞かせる」で、このページが始まるあたりを選んで、やり直してください。').replace('{n}', Math.round(segSec)));      // a page is never minutes long: the recording was taken from its beginning, not from where this page starts
     var oldLen = fB - fA, delta = seg.length - oldLen, st = ref.barStart, ord = p.order, taps = [], pg;
     { var tA0 = btw ? tNoA : (startCut ? t0O + fA * fsO : st[jA]), tB0 = btw ? tNoB - 1.5 : (K < N ? st[jB] : st[st.length - 1]), hit = false; ((p.rep && p.rep.items) || []).forEach(function (it) { ['tf', 'ta', 'tj', 'tdc', 'tsg', 'tfi', 'ttc', 'tc2', 'tj2', 'ta2'].forEach(function (kk) { if (typeof it[kk] === 'number' && it[kk] >= tA0 - 0.01 && it[kk] < tB0) hit = (hit ? hit + ' ' : '') + kk + '=' + it[kk].toFixed(1); }); });
-      W.hitIds = {}; if (hit) ((p.rep && p.rep.items) || []).forEach(function (it) { ['tf', 'ta', 'tj', 'tdc', 'tsg', 'tfi', 'ttc', 'tc2', 'tj2', 'ta2'].forEach(function (kk) { if (typeof it[kk] === 'number' && it[kk] >= tA0 - 0.01 && it[kk] < tB0) W.hitIds[it.id] = 1; }); }); W.partShift = { tA: tA0, tB: tB0, d: delta * fsO }; }
+      W.hitIds = {}; if (hit) ((p.rep && p.rep.items) || []).forEach(function (it) { ['tf', 'ta', 'tj', 'tdc', 'tsg', 'tfi', 'ttc', 'tc2', 'tj2', 'ta2'].forEach(function (kk) { if (typeof it[kk] === 'number' && it[kk] >= tA0 - 0.01 && it[kk] < tB0) W.hitIds[it.id] = 1; }); }); W.partShift = { tA: tA0, tB: tB0, d: delta * fsO }; W.partMap = (btw || sz) ? null : { base: fA - a0 - (trim || 0) + (pre || 0), t0N: t0N, fsN: fsN, t0O: t0O, fsO: fsO }; }
     for (pg = 1; pg < N; pg++) {
       var ic = ord.indexOf('p' + pg + 'c'), inx = ord.indexOf('p' + (pg + 1)); if (ic < 0 || inx < 0) throw new Error(_t('ページの数と、めくる場所の数が合いません'));
       var fo = (st[ic] + 0.55 * (st[inx] - st[ic]) - t0O) / fsO;
@@ -5462,7 +5493,10 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   window.__wizPins = function (z) { if (W) { W.zf = z; zfRefresh(); } };
   var partInfoG = null;
   function partReps() {      // a page was replaced: the marks of the repeats stay, those after the page move by the change of its length
-    var sh = W.partShift || { tB: 1e9, d: 0 }, res = []; ((W.srcSong.rep && W.srcSong.rep.items) || []).forEach(function (it) { var c = JSON.parse(JSON.stringify(it)); ['tf', 'ta', 'tj', 'tdc', 'tsg', 'tfi', 'ttc', 'tc2', 'tj2', 'ta2'].forEach(function (kk) { if (typeof c[kk] !== 'number') return; if (c[kk] >= sh.tB - 1e-6) c[kk] += sh.d; else if (sh.tA !== undefined && sh.tB > sh.tA + 0.5 && c[kk] >= sh.tA - 0.01) c[kk] = sh.tA + (c[kk] - sh.tA) * (sh.tB + sh.d - sh.tA) / (sh.tB - sh.tA); }); res.push(c); }); return res;
+    var sh = W.partShift || { tB: 1e9, d: 0 }, res = []; ((W.srcSong.rep && W.srcSong.rep.items) || []).forEach(function (it) { var c = JSON.parse(JSON.stringify(it)); ['tf', 'ta', 'tj', 'tdc', 'tsg', 'tfi', 'ttc', 'tc2', 'tj2', 'ta2'].forEach(function (kk) { if (typeof c[kk] !== 'number') return; if (c[kk] >= sh.tB - 1e-6) c[kk] += sh.d; else if (sh.tA !== undefined && sh.tB > sh.tA + 0.5 && c[kk] >= sh.tA - 0.01) c[kk] = sh.tA + (c[kk] - sh.tA) * (sh.tB + sh.d - sh.tA) / (sh.tB - sh.tA); }); res.push(c); });
+    try { var pm = W.partMap, mp = function (t) { return pm.t0O + (pm.base + (t - pm.t0N) / pm.fsN) * pm.fsO; }; if (pm) res.forEach(function (c) { var e = W.rev[c.id]; if (!e) return; ['tf', 'tj', 'ta', 'tsg', 'ttc', 'tfi', 'tdc'].forEach(function (kk) { if (typeof e[kk] === 'number' && typeof c[kk] === 'number') c[kk] = mp(e[kk]); });
+      var d = W.reps.filter(function (x) { return x.id === c.id; })[0]; if (d && isDA(d) && typeof c.tfi === 'number') { var q = wFineRep(d), eq = q && W.rev[q.id]; if (eq && typeof eq.ta === 'number') c.tfi = mp(eq.ta); } }); } catch (eP) {}      /* v746: the marks that were pressed on this page: the time of the press, in the new reference */
+    return res;
   }
   function wPartial(p, K, manualTap) {                       // only the part of the old reference around one page turn is replaced by the new (short) recording
     var fsN = W.ex.hop / W.sr, t0N = W.ex.nfft / 2 / W.sr, ref = new AutoPage.Reference(p), fsO = (p.rep && p.rep.fs) || (1024 / 22050), t0O = (p.rep && p.rep.t0) || (2048 / 22050), S = W.frames, rs = W.rms || [], n = S.length, i, q;
