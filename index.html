@@ -234,15 +234,15 @@
   body.honban #reconly, body.honban #fsreconly, body.honban #fsback, body.honban #startreset, body.honban #fsstart, body.honban #libbtn, body.honban details, body.honban #helpbtn, body.honban #filelab, body.honban #fsbtn, body.honban #prepbtn, body.honban #inkbar, body.honban #metp, body.honban #adjt, body.honban #geot { display: none !important; }
   #lib { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   #lib[hidden] { display: none; }
-  #lib .box { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; padding-top: 40px; padding-bottom: 96px; }
+  #lib .box { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 40px; padding-bottom: 96px; box-sizing: border-box; width: 100%; }      /* v726: a long line in the list (many pages without a recording) pushed the whole list out to the right */
   #lib h2 { font-size: 18px; margin: 4px 0 0; } #lib small { color: var(--dim); }
   #lib .sortrow { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 14px; } #lib .sortrow select { width: auto; min-height: 40px; }
   #libq { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 12px; font-size: 16px; }
-  #liblist { display: grid; gap: 10px; }
-  .song { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
+  #liblist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .song { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); cursor: pointer; }
   .song.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
   .song img { width: 56px; height: 74px; object-fit: cover; border-radius: 4px; background: #fff; flex: none; }
-  .song .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .song .sub { color: var(--dim); font-size: 13px; font-weight: 400; }
+  .song .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .song .sub { color: var(--dim); font-size: 13px; font-weight: 400; white-space: normal; }
   .song button { min-height: 40px; min-width: 44px; padding: 0 8px; display: grid; place-items: center; }
   .song button.arm { background: #c0392b; color: #fff; }
   #tmenu { position: fixed; z-index: 30; display: grid; gap: 4px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.22); } #tmenu button { min-height: 44px; padding: 0 16px; font-size: 15px; white-space: nowrap; text-align: left; } #tmenu button.sel { border-color: var(--accent); font-weight: 700; }
@@ -330,7 +330,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v725</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v726</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
