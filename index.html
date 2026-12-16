@@ -338,7 +338,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v755</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v756</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -719,8 +719,8 @@
         <small>ボイスメモなどの録音は、先に共有ボタンから「ファイルに保存」を選んで書き出しておいてください。</small>
         <div id="waudinfo"><small>まだ選んでいません</small></div>
         <div id="wstartbox" hidden style="display:none;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px">
-          <b>録音の途中から聞かせる</b>
-          <small style="line-height:1.5">「ここから弾く」のピンを置いた位置より前から演奏している録音では、ピンの位置まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。</small>
+          <b id="wstartb">録音の途中から聞かせる</b>
+          <small id="wstarts" style="line-height:1.5">「ここから弾く」のピンを置いた位置より前から演奏している録音では、ピンの位置まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。</small>
           <input type="range" id="wstartr" min="0" max="100" step="0.5" value="0" style="width:100%">
           <div class="wrow"><button type="button" id="wstartp">▶ 再生</button><button type="button" id="wstart0">最初に戻す</button></div>
           <small id="wstartt" style="line-height:1.5"></small>
@@ -863,6 +863,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var LOCALES = { ja: 'ja-JP', en: 'en-GB', de: 'de-DE', ko: 'ko-KR' };
   var lang = (function () { var s = null; try { s = localStorage.getItem('lang'); } catch (e) {} if (s && s !== 'auto' && LOCALES[s]) return s; var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').toLowerCase(); return n.indexOf('ja') === 0 ? 'ja' : n.indexOf('de') === 0 ? 'de' : n.indexOf('ko') === 0 ? 'ko' : 'en'; })();
   if (window.KO) Object.keys(window.KO).forEach(function (k) { if (D[k]) D[k][2] = window.KO[k]; else D[k] = [window.KO[k], window.KO[k], window.KO[k]]; });      // Korean: where a sentence has no Korean yet, the English one is shown
+  Object.assign(D, {"曲が始まる場所を選ぶ": ["Choose where the piece begins", "Anfang des Stücks wählen"], "録音の最初に雑音や話し声が入っているときは、曲が始まる場所まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。そこより前は、使いません。": ["If the recording begins with noise or talking, play it up to where the music starts and pause. You can also move the bar below. Everything before that place is not used.", "Beginnt die Aufnahme mit Geräuschen oder Sprechen, spielen Sie sie bis zum Beginn der Musik ab und pausieren Sie. Sie können auch den Balken unten verschieben. Alles davor wird nicht verwendet."]});
   var norm = function (s) { return s.replace(/\s+/g, ' ').trim(); }, DN = {};
   Object.keys(D).forEach(function (k) { DN[norm(k)] = D[k]; });
   function pick(e) { return lang === 'de' ? e[1] : lang === 'ko' ? (e[2] || e[0]) : e[0]; }
@@ -4827,11 +4828,12 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   /* "play from the middle of the recording": for one page of a long recording the player can start where that page begins (only when the whole recording was read at once, not while it is captured during playing) */
   function wmmss(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
   function wstartUi() {
-    var box = $('wstartbox'), m = $('wstartm'), show = !!(W && W.ready && !W.capture && W.file && W.dur && wpartK());
+    var box = $('wstartbox'), m = $('wstartm'), show = !!(W && W.ready && !W.capture && W.file && W.dur);
     box.hidden = !show; box.style.display = show ? 'grid' : 'none';
     if (!show) { try { m.pause(); } catch (e) {} if (W) W.startT = 0; return; }
     var r = $('wstartr'); r.max = Math.floor(W.dur * 2) / 2;
     if (W.startFile !== W.file) { W.startFile = W.file; W.startT = 0; r.value = 0; try { if (W.startUrl) URL.revokeObjectURL(W.startUrl); m = wstartMk(); W.startUrl = URL.createObjectURL(W.file); m.src = W.startUrl; } catch (e) {} $('wstartp').textContent = _t('▶ 再生'); }
+    var pk0 = !!wpartK(); $('wstartb').textContent = pk0 ? _t('録音の途中から聞かせる') : _t('曲が始まる場所を選ぶ'); $('wstarts').textContent = pk0 ? _t('「ここから弾く」のピンを置いた位置より前から演奏している録音では、ピンの位置まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。') : _t('録音の最初に雑音や話し声が入っているときは、曲が始まる場所まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。そこより前は、使いません。');
     wstartTxt(); zfPinViews();
   }
   function wstartTxt() { var t = +$('wstartr').value || 0; if (W) W.startT = t; $('wstartt').textContent = t > 0 ? _t('「再生して、めくる場所に印を付ける」は、録音の {t} から始まります。').replace('{t}', wmmss(t) + (t % 1 ? '.5' : '')) : _t('今は、録音の最初から始まります。'); }
@@ -4865,7 +4867,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     W.marks = []; W.taps = []; W.capFrames = []; W.preDone = false; W.bt = null; W.btApplied = false; try { wbtChoiceUi(); } catch (e) {} W.btOn = !!(W.btP0 && $('wmbt').checked && !$('wmodebox').hidden); W.btP = W.btOn ? W.btP0 : null; W.btPick = undefined; wshow('wtapview');
     try { if (micKeep) micRelease(micKeep); clearTimeout(micTimer); } catch (e) {}   // a mic left open keeps iOS in 'record' mode: playback gets quiet or goes to the receiver
     try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; asSet = true; } } catch (e) {}   // iOS: play out loud even with the silent switch on / after the mic was used
-    try { $('wstartm').pause(); } catch (e) {} var st0 = (!W.capture && wpartK() && W.startT > 0) ? W.startT : 0;      // start from the chosen place of the recording (only for one page)
+    try { $('wstartm').pause(); } catch (e) {} var st0 = (!W.capture && W.startT > 0) ? W.startT : 0;      // start from the chosen place of the recording (v756: also for a whole song: what comes before it is not used)
     var m0 = $('wmedia'), m = m0.cloneNode(false); try { m0.pause(); m0.removeAttribute('src'); m0.load(); } catch (e) {} m0.parentNode.replaceChild(m, m0);      // a fresh element every time: a media element can be connected to the audio graph only once
     m.muted = false; m.volume = 1; m.src = URL.createObjectURL(W.file); m.playbackRate = 1;
     if (st0 > 0) m.addEventListener('loadedmetadata', function f0() { m.removeEventListener('loadedmetadata', f0); try { m.currentTime = st0; } catch (e) {} }); W.rate = 1; $('wback').hidden = $('wfwd').hidden = $('wseekrow').hidden = !!W.capture;      /* the seek buttons only where the file itself is played */
@@ -5619,7 +5621,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   $('wplay').onclick = function () { var m = $('wmedia'); if (m.paused || m.ended) { m.play(); this.textContent = _t('⏸ 一時停止'); } else { m.pause(); this.textContent = _t('▶ 再生'); } };
   $('wback').onclick = function () { var m = $('wmedia'); if (!W.capture) m.currentTime = Math.max(0, m.currentTime - 10); };
   $('wfwd').onclick = function () { var m = $('wmedia'); if (!W.capture) m.currentTime = Math.min(isFinite(m.duration) ? m.duration : 1e9, m.currentTime + 10); };
-  $('wabort').onclick = function () { var m = $('wmedia'); W.preDone = false; W.taps = []; W.rev = {}; W.log = []; W.om = []; W.omOpen = null; if (W.mic) { W.frames.length = 0; W.rms.length = 0; W.ex.len = 0; } else if (W.capture) { $('wstat').textContent = _t('この形式は、いったん閉じてもう一度やり直してください。'); } else if (wpartK()) { /* one page: the marks start again from where the recording is now (move there with the 10 s buttons and pause) */ } else { m.currentTime = 0; m.play(); $('wplay').textContent = _t('⏸ 一時停止'); } wupdate(); };
+  $('wabort').onclick = function () { var m = $('wmedia'); W.preDone = false; W.taps = []; W.rev = {}; W.log = []; W.om = []; W.omOpen = null; if (W.mic) { W.frames.length = 0; W.rms.length = 0; W.ex.len = 0; } else if (W.capture) { $('wstat').textContent = _t('この形式は、いったん閉じてもう一度やり直してください。'); } else if (wpartK()) { /* one page: the marks start again from where the recording is now (move there with the 10 s buttons and pause) */ } else { m.currentTime = (!W.capture && W.startT > 0) ? W.startT : 0; m.play(); $('wplay').textContent = _t('⏸ 一時停止'); } wupdate(); };
   window.__wizGet = function () { return W ? W.taps : null; };
   window.__wizInfo = function () { return W ? { n: W.frames && W.frames.length, fs: W.ex && W.ex.hop / W.sr, sr: W.sr, dur: W.dur, hop: W.ex && W.ex.hop } : null; };
   window.__wizSet = function (t) { if (W) { W.taps = t; W.log = t.map(function (x) { return { k: 't', t: x }; }); wupdate(); } };
@@ -5636,8 +5638,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       try {
         var partKd = wpartK(); if (partKd) { W._pbk = { taps: W.taps, log: W.log, rev: W.rev, frames: W.frames, rms: W.rms, frozen: W.frozen }; wPageSet(W.srcSong, partKd, W.taps[0]); }
         if (W.omOpen !== null && W.omOpen !== undefined) throw new Error(_t('「ここまで」がまだ押されていません'));
-        if (!partKd && W.om && W.om.length) {      // passages the recording has but the score has not are cut out of the recording first (the page turns and the repeat marks are moved up accordingly)
-          var omF = W.ex.hop / W.sr, omT0 = W.ex.nfft / 2 / W.sr, oms = W.om.slice().sort(function (x, y) { return x.a - y.a; }), omS = function (t) { var d = 0; oms.forEach(function (o) { if (t >= o.b) d += o.b - o.a; else if (t > o.a) d += t - o.a; }); return t - d; };
+        var stCut = !partKd && !W.capture && W.startT > 0; if (!partKd && ((W.om && W.om.length) || stCut)) {      // passages the recording has but the score has not are cut out of the recording first (the page turns and the repeat marks are moved up accordingly)
+          var omF = W.ex.hop / W.sr, omT0 = W.ex.nfft / 2 / W.sr, oms = (W.om || []).slice().concat(stCut ? [{ a: 0, b: W.startT }] : []).sort(function (x, y) { return x.a - y.a; }), omS = function (t) { var d = 0; oms.forEach(function (o) { if (t >= o.b) d += o.b - o.a; else if (t > o.a) d += t - o.a; }); return t - d; };
           W._bk = { taps: W.taps, rev: W.rev, frames: W.frames, rms: W.rms };
           W.taps = W.taps.map(omS); var nrv = {}; Object.keys(W.rev).forEach(function (id) { var e0 = W.rev[id], c0 = {}; Object.keys(e0).forEach(function (kk) { c0[kk] = omS(e0[kk]); }); nrv[id] = c0; }); W.rev = nrv;
           var fr0 = W.frames, rm0 = W.rms || [], sameN = rm0.length === fr0.length, nfr = [], nrm = [];
