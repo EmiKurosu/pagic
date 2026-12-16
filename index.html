@@ -338,7 +338,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v753</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v755</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1297,7 +1297,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (this.dup && !silent && conf >= 0.4 && conf < 0.6 && (match || 0) >= 0.85) conf = 0.6;      // v730: the two copies share the probability (about 0.5 each): a good match is enough then
     if (this.unrec && this.unrec[this.disp]) return null;
     if (!silent && conf >= 0.4) this.heardS = (this.heardS || 0) + this.dt;      /* only sound that the tracker recognises as the music counts (a click, a cough or the room do not) */      // no page is turned (or previewed) before some real sound has been heard: a start flag close to the end of the page must not turn it while nothing is being played
-    if (rms !== undefined && !this.onset && (this.heardS || 0) >= 0.8 && rms > 0.002 && conf >= 0.5) { this.onset = true; this.onsetT = t - 0.8; }      // v723: a player who starts at once never shows a 'quiet before the sound' (the room level was measured while already playing), so the start flag stayed the confirmed place for ever and nothing turned
+    if (rms !== undefined && !this.onset && (this.heardS || 0) >= 0.8 && rms > 0.002 && conf >= 0.5) { this.onset = true; this.onsetT = t - 0.8; }
+    if (!this.onset) { if (!silent && conf >= 0.5 && match >= 0.6) this.onsM = (this.onsM || 0) + this.dt; else this.onsM = 0; if (this.onsM >= 0.8) { this.onset = true; this.onsetT = t - 0.8; } }      // v754: a very quiet recording (loudest level under 0.001) never reaches the volume limits above, so the start flag stayed the confirmed place for ever and nothing turned: 0.8 s in a row of sound that clearly matches the music is the start, whatever the volume      // v723: a player who starts at once never shows a 'quiet before the sound' (the room level was measured while already playing), so the start flag stayed the confirmed place for ever and nothing turned
     if ((this.heardS || 0) < 0.8) return null;
     if (silent) this.silTot = (this.silTot || 0) + this.dt; else { if ((this.silTot || 0) >= 1) this.relocUntil = t + 25; this.silTot = 0; }      /* after a stop of 1 s or more the player may start again from another place: for 25 s such a jump (also back, also over several pages) needs only 4 s of clear evidence */
     var reloc = RELOC && t < (this.relocUntil || -1); this._silNow = silent;
@@ -1315,15 +1316,17 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (rms > 0.003 && rms > 30 * Math.max(this.nfl, 1e-4)) { this.onset = true; this.onsetT = t; }      // (a quiet piano heard from a distance may stay below 0.01)
       else if (!silent && rms > 0.0004 && rms > 8 * Math.max(this.nfl, 2e-5)) { this.qS = (this.qS || 0) + this.dt; if (this.qS >= 1.2) { this.onset = true; this.onsetT = t - 1.2; } } else this.qS = 0;      // a very quiet recording (a speaker heard from a distance: the loudest level was under 0.001): the sound has to last 1.2 s
     }
+    var pq = this.pq || (this.pq = []); pq.push([t, pos]); while (pq.length > 1 && pq[1][0] <= t - 1.0) pq.shift(); var fwd = pq.length > 1 && t - pq[0][0] >= 0.7 && pos - pq[0][1] > 0.005; if (this.bad2 === undefined) this.bad2 = 0;
     if (!silent) {
       this.hist.push(match); if (this.hist.length > this.histN) this.hist.shift();
       var recent = 0; for (var i = 0; i < this.hist.length; i++) recent += this.hist[i]; recent /= this.hist.length;
       if (conf >= this.confThr) this.mEma = 0.985 * this.mEma + 0.015 * match;      // a poor reference (room recording) matches less well: lower the bar to what is normal for this reference
       var mthr = Math.min(this.matchThr, Math.max(0.2, 0.62 * this.mEma));
       if (conf >= this.confThr && match >= this.matchThr) this.strict += this.dt; else this.strict = 0;   // clear evidence only (for big jumps)
-      if (conf >= this.confThr && match >= mthr) { this.stable += this.dt; this.bad = 0; }
+      if (conf >= this.confThr && match >= mthr) { this.stable += this.dt; this.bad = 0; this.bad2 = 0; }
       else if (conf >= 0.9 && match >= 0.1 && recent >= 0.45 && this.bad < this.graceS) this.bad += this.dt;
-      else { this.stable = 0; this.bad = 0; }
+      else if (conf >= 0.9 && fwd && this.bad2 < 6) { this.bad2 += this.dt; }      // v755: the place is sure (0.9) and keeps moving forward although the notes do not match well (the end of a page played freely: slower, with pedal, a different ending): the evidence already gathered is kept, up to 6 s, instead of being thrown away at the first bad frames, so the page can still turn at the usual place
+      else { this.stable = 0; this.bad = 0; this.bad2 = 0; }
     }
     if (this.barStart && !silent && this.disp < this.runs.length - 1 && (rms === undefined || this.onset)) {      // dead reckoning: when the place stands still (or jumps about) although the player keeps playing, the time spent since the last place that really moved with the music tells where the player must be; if that is past the turn point, turn
       // in 'slow' mode the player is much slower than the reference (about 0.4 x measured) and the place the tracker reports is not reliable (it free-runs at the wrong speed, or jumps between look-alike places), so the stand-in speed is fixed and measured from the start of the page; it is not learnt from the place
