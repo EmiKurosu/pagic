@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v763</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v767</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2019,6 +2019,10 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var srt = Array.prototype.slice.call(sm).sort(function (a, b) { return a - b; }), thr = Math.max(0.08 * (x1 - x0), 0.28 * (srt[Math.floor(h * 0.97)] || 1)), rs = runs(sm, thr), bands = [];
     rs.forEach(function (r) { var l = bands[bands.length - 1]; if (l && r[0] - l.y1 < 0.012 * h) l.y1 = r[1]; else bands.push({ y0: r[0], y1: r[1] }); });
     bands = bands.filter(function (b) { return b.y1 - b.y0 > 0.012 * h; });
+    (function () {      // v767: only bands that hold a staff (several long horizontal lines) are lines of music: a big title, a heading or a footnote is not a system
+      var lim = 0.25 * (x1 - x0), keepB = bands.filter(function (b) { var g = 0, inL = false, yy; for (yy = b.y0; yy <= b.y1; yy++) { if (row[yy] >= lim) { if (!inL) { g++; inL = true; } } else inL = false; } return g >= 4; });
+      if (keepB.length) bands = keepB;
+    })();
     var bandsRaw = bands.slice(), nsPer = 1, byBar = false;
     (function () {      // the staves of one system are tied together by the barline at its left edge (a long vertical stroke): a violin + cello + piano system, a piano system, ... is found as one
       var vx0 = Math.round(w * 0.025), vx1 = Math.round(w * 0.24), minL = Math.round(h * 0.05), ivs = [], xx2, yy2, a2, gap, run;
@@ -3413,8 +3417,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       }
       if (r.flag.page === repPg) {                                                  // flag: where the repeat returns to
         var fx = vX(v, r.flag.fx * sz.w, r.flag.fy * sz.h), fy = vY(v, r.flag.fx * sz.w, r.flag.fy * sz.h);
-        var fu = u * 0.6, f1 = function () { g.beginPath(); g.moveTo(fx + 2 * fu, fy - 15 * fu); g.lineTo(fx + 2 * fu, fy + 15 * fu); }, f2 = function () { g.beginPath(); g.moveTo(fx + 12 * fu, fy - 15 * fu); g.lineTo(fx + 12 * fu, fy + 15 * fu); g.moveTo(fx + 12 * fu, fy); g.lineTo(fx + 48 * fu, fy); g.moveTo(fx + 34 * fu, fy - 13 * fu); g.lineTo(fx + 48 * fu, fy); g.lineTo(fx + 34 * fu, fy + 13 * fu); };
-        f1(); g.strokeStyle = '#fff'; g.lineWidth = 14 * fu; g.stroke(); f2(); g.lineWidth = 10 * fu; g.stroke(); f1(); g.strokeStyle = '#222'; g.lineWidth = 10 * fu; g.stroke(); f2(); g.lineWidth = 6.4 * fu; g.stroke(); f1(); g.strokeStyle = r.color; g.lineWidth = 6.4 * fu; g.stroke(); f2(); g.lineWidth = 3 * fu; g.stroke();      // v761: a thick and a thin bar and an arrow pointing on
+        var fu = u * 0.6, f2 = function () { g.beginPath(); g.moveTo(fx + 3 * fu, fy - 15 * fu); g.lineTo(fx + 3 * fu, fy + 15 * fu); g.moveTo(fx + 3 * fu, fy); g.lineTo(fx + 42 * fu, fy); g.moveTo(fx + 28 * fu, fy - 13 * fu); g.lineTo(fx + 42 * fu, fy); g.lineTo(fx + 28 * fu, fy + 13 * fu); };
+        f2(); g.strokeStyle = '#fff'; g.lineWidth = 10 * fu; g.stroke(); f2(); g.strokeStyle = '#222'; g.lineWidth = 6.4 * fu; g.stroke(); f2(); g.strokeStyle = r.color; g.lineWidth = 3.2 * fu; g.stroke();      // v765: one bar and an arrow pointing on
       }
       if (r.arrow.page === repPg) {                                                 // arrow: the repeat sign (a left arrow ending in a bar)
         var ax = vX(v, r.arrow.fx * sz.w, r.arrow.fy * sz.h), ay = vY(v, r.arrow.fx * sz.w, r.arrow.fy * sz.h);
@@ -4453,7 +4457,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var REPCOL = ['#f2c200', '#e03131', '#1c7ed6', '#f08c00', '#9c36b5', '#2f9e44'];
   function repSvg(kind, col, sz) {
     return kind === 'f'
-      ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 4v16M9 4v16M9 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 4v16" stroke="' + col + '" stroke-width="2.8" stroke-linecap="round"/><path d="M9 4v16M9 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M5 4v16M5 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 4v16M5 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : kind.length <= 2 && 'DSFTC'.indexOf(kind) >= 0 ? pillSvg(kind, col, Math.round(sz * 1.15), Math.round(sz * 0.6))
       : kind === 'e' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M21 3V17M21 17H3M9 11L3 17 9 23" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 3V17M21 17H3M9 11L3 17 9 23" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : kind === 'k' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 7V21M3 7H21M15 1L21 7 15 13" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7V21M3 7H21M15 1L21 7 15 13" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -4720,7 +4724,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       .catch(function () { try { c.close(); } catch (e) {} W.capture = true; W.analyzing = false; W.ready = true; $('waudinfo').innerHTML = '<small>' + file.name + _t(' ✔（この形式は再生しながら取り込みます。最後まで通して再生する必要があります）</small>'); });
   }
   $('newbtn').onclick = function () { $('lib').hidden = true; wopen(); };
-  $('wclosebtn').onclick = function () { if (W && W.taps && W.taps.length && !confirm(_t('印を付けた内容は消えます。閉じてよろしいですか？'))) return; wclose(); };
+  $('wclosebtn').onclick = function () { if (W && W.taps && W.taps.length && !confirm(_t('印を付けた内容は消えます。閉じてよろしいですか？'))) return; wclose(); try { $('libbtn').onclick(); } catch (eL) {} };      // v764: closing goes to the list of songs, not to the song that was played before
   $('wpickimg').onclick = function () { $('wimgs').click(); };
   $('wimgs').onchange = function () {
     var fs = Array.prototype.slice.call(this.files); this.value = ''; if (!fs.length) return;
@@ -4979,13 +4983,13 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function wPreK() { return 0; }      // (replaced by the several-pages view: wMulti)
   $('wprenext').onclick = function () { if (W) { W.preDone = true; wupdate(); } };
   function wpage() { if (wpartK()) return Math.min(W.imgs.length, wpartK() + (wRangeM() ? Math.min(W.taps ? W.taps.length : 0, wRangeM()) : (W.taps && W.taps.length ? 1 : 0))); if (wseq()) { var st = wstate(); return st.sq[st.ptr].p; } return Math.min(W.imgs.length, W.taps.length + 1); }     // page being played now
-  function wFirstSys(m) { var sy = wSysOf(m); return sy !== null ? sy === 0 : m.fy <= 0.3; }      // v761: is the mark in the first line of its page? (counted from the music itself; the height on the page only while the picture is not analysed yet)
+  function wFirstSys(m) { return wSysOf(m) === 0; }      // v761: is the mark in the first line of its page? (counted from the music itself; the height on the page only while the picture is not analysed yet)
   function wAutoOn() { var c = $('wautoend'); return !c || c.checked; }
   function wIsLast(a) {       // is this spot on the last system of its page? (low on the page, or the picture's own line analysis says so)
     if (!a || !W) return false; if (typeof a.fx === 'number' && a.fx < 0.85) return false;      // the arrow is not at the right end of the system: bars follow it on the same system, so it is not the page end (the arrival must be marked by its own press)
-    var im = W.imgs[a.page - 1]; if (!im) return a.fy >= 0.78;
+    var im = W.imgs[a.page - 1]; if (!im) return false;
     if (im.lastFn === undefined) { im.lastFn = null; var g = new Image(); g.onload = function () { try { var m = Song.inkMap(g), hh = g.naturalHeight; im.lastFn = function (fy) { return !!(m.isLastLine && m.isLastLine(fy * hh)); }; } catch (e) {} if (W) wupdate(); }; g.src = im.data; }
-    return im.lastFn ? im.lastFn(a.fy) : a.fy >= 0.78;
+    return im.lastFn ? im.lastFn(a.fy) : false;
   }
   function wAutoEnd(r) {      // a plain repeat whose arrow is in the last system of a page that is followed by another page: the second time at the arrow is the page turn itself, so the turn press stands for it
     return !!W && wrec() && !r.recOnce && wAutoOn() && !r.skip && !isDA(r) && !r.jf && r.arrow && r.arrow.page < W.imgs.length && wIsLast(r.arrow);
