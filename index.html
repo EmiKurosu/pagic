@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v768</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v769</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -428,7 +428,7 @@
       <div id="tempoblock" hidden><small id="tempoinfo" style="white-space:pre-line"></small>
       <button type="button" id="learnreset">覚えた時間配分を消す</button></div>
       <button type="button" id="recbtn" aria-pressed="false">演奏を録音する</button><input type="checkbox" id="recon" hidden>
-      <div id="recblock" style="display:grid;gap:14px"><button type="button" id="recplay">録音を聞く</button><button type="button" id="recdel" style="display:grid;gap:2px;justify-items:center"><span id="recdeltx">録音を消す</span><small id="recsaved" hidden></small></button><button type="button" id="recexp">録音を書き出す</button></div>
+      <div id="recblock" style="display:grid;gap:14px"><button type="button" id="recplay">録音を聞く</button><button type="button" id="recdel" style="display:grid;gap:2px;justify-items:center"><span id="recdeltx">録音を消す</span><small id="recsaved" hidden></small></button><button type="button" id="recexp">録音を書き出す</button><button type="button" id="recbin">消えた録音（ゴミ箱）</button></div>
       <button type="button" id="printbtn">楽譜を印刷する</button>
       <button type="button" id="flatbtn">このページの書き込みを、画像にまとめる</button>
       <button type="button" id="flatundo">まとめる前の状態に戻す</button>
@@ -866,7 +866,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var lang = (function () { var s = null; try { s = localStorage.getItem('lang'); } catch (e) {} if (s && s !== 'auto' && LOCALES[s]) return s; var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').toLowerCase(); return n.indexOf('ja') === 0 ? 'ja' : n.indexOf('de') === 0 ? 'de' : n.indexOf('ko') === 0 ? 'ko' : 'en'; })();
   if (window.KO) Object.keys(window.KO).forEach(function (k) { if (D[k]) D[k][2] = window.KO[k]; else D[k] = [window.KO[k], window.KO[k], window.KO[k]]; });      // Korean: where a sentence has no Korean yet, the English one is shown
   Object.assign(D, {"曲が始まる場所を選ぶ": ["Choose where the piece begins", "Anfang des Stücks wählen"], "録音の最初に雑音や話し声が入っているときは、曲が始まる場所まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。そこより前は、使いません。": ["If the recording begins with noise or talking, play it up to where the music starts and pause. You can also move the bar below. Everything before that place is not used.", "Beginnt die Aufnahme mit Geräuschen oder Sprechen, spielen Sie sie bis zum Beginn der Musik ab und pausieren Sie. Sie können auch den Balken unten verschieben. Alles davor wird nicht verwendet."]});
-  Object.assign(D, {"第1括弧": ["1st ending", "1. Klammer"], "⚠ 「{m}」は、前に置いた印より前の位置に置いてください。": ["⚠ Place \"{m}\" before the mark you placed first.", "⚠ Bitte setzen Sie „{m}“ vor die vorherige Markierung."], "楽譜の位置は、トリミングを終えると反映されます（楽譜が短いページだけ動きます）": ["The score position is applied when you finish trimming (only pages with short music move).", "Die Position der Noten wird nach dem Zuschneiden übernommen (nur bei Seiten mit kurzer Notenlänge)."], "押した順番：": ["Pressed so far: ", "Bisher gedrückt: "], "繰り返し": ["Repeat ", "Wdh. "], "旗": ["flag", "Fahne"], "矢印": ["arrow", "Pfeil"]});
+  Object.assign(D, {"消えた録音（ゴミ箱）": ["Deleted recordings (bin)", "Gelöschte Aufnahmen (Papierkorb)"], "ゴミ箱は空です。上書きされた録音や消した録音は、30日間ここに残ります。": ["The bin is empty. Overwritten or deleted recordings stay here for 30 days.", "Der Papierkorb ist leer. Überschriebene oder gelöschte Aufnahmen bleiben hier 30 Tage."], "あと{n}日で消えます": ["gone in {n} d", "noch {n} Tage"], "戻す": ["Restore", "Wiederherstellen"], "完全に消す": ["Delete for good", "Endgültig löschen"], "もう一度押すと、消します": ["Press again to delete", "Zum Löschen erneut drücken"], "5つの録音が残してあるので、戻せません。先に1つの✓を外してください。": ["All 5 recordings are protected, so nothing can be restored. Remove one ✓ first.", "Alle 5 Aufnahmen sind geschützt, daher geht das nicht. Entfernen Sie zuerst ein ✓."], "録音を戻しました": ["Recording restored", "Aufnahme wiederhergestellt"], "第1括弧": ["1st ending", "1. Klammer"], "⚠ 「{m}」は、前に置いた印より前の位置に置いてください。": ["⚠ Place \"{m}\" before the mark you placed first.", "⚠ Bitte setzen Sie „{m}“ vor die vorherige Markierung."], "楽譜の位置は、トリミングを終えると反映されます（楽譜が短いページだけ動きます）": ["The score position is applied when you finish trimming (only pages with short music move).", "Die Position der Noten wird nach dem Zuschneiden übernommen (nur bei Seiten mit kurzer Notenlänge)."], "押した順番：": ["Pressed so far: ", "Bisher gedrückt: "], "繰り返し": ["Repeat ", "Wdh. "], "旗": ["flag", "Fahne"], "矢印": ["arrow", "Pfeil"]});
   var norm = function (s) { return s.replace(/\s+/g, ' ').trim(); }, DN = {};
   Object.keys(D).forEach(function (k) { DN[norm(k)] = D[k]; });
   function pick(e) { return lang === 'de' ? e[1] : lang === 'ko' ? (e[2] || e[0]) : e[0]; }
@@ -6461,8 +6461,13 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function recTrim(except) {                                    // at most 5 recordings; the oldest ones that are not protected are overwritten
     var gone = [];
     while (recIdx.length > 5) { var i = -1; for (var j = 0; j < recIdx.length; j++) if (!recIdx[j].keep && recIdx[j] !== except) { i = j; break; } if (i < 0) break; gone.push(recIdx.splice(i, 1)[0]); }
-    gone.forEach(function (m) { store.delKey(m.k); }); return gone.length;
+    gone.forEach(function (m) { recBinAdd(m); }); return gone.length;
   }
+  var recBin = [], BIN_DAYS = 30;      // v769: the recordings that were overwritten (or deleted) are kept 30 days in the bin: [{k, at, runAt, size, mime, title, gone}]
+  function recBinSave() { store.putKey('rec:bin', JSON.stringify(recBin)); }
+  function recBinAdd(m) { delete m.keep; m.gone = Date.now(); recBin.push(m); recBinPurge(); recBinSave(); }
+  function recBinPurge() { var lim = Date.now() - BIN_DAYS * 864e5, n = 0; recBin = recBin.filter(function (m) { if (m.gone >= lim) return true; store.delKey(m.k); n++; return false; }); return n; }
+  store.getKey('rec:bin', function (t) { try { recBin = t ? JSON.parse(t) || [] : []; } catch (e) { recBin = []; } if (recBinPurge()) recBinSave(); });
   function recIndexSave() { store.putKey('rec:index', JSON.stringify(recIdx)); }
   function recShowSaved() { var m = recIdx[recIdx.length - 1]; $('recsaved').textContent = m ? _t('保存した録音：{n}件（最大5件）　最新：{d}　約{mb} MB　{t}').replace('{n}', recIdx.length).replace('{d}', recDate(m.at)).replace('{mb}', recMB(m.size)).replace('{t}', m.title || '') : _t('保存した録音：なし'); $('recexp').disabled = $('recdel').disabled = $('recplay').disabled = !m; }
   function recPrune() {                                         // only the newest 5 recordings are kept (nothing is deleted because of the playing records)
@@ -6564,7 +6569,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     this.parentNode.insertBefore(box, this.nextSibling); load(recIdx[recIdx.length - 1], true);
   };
   /* the lists under the settings buttons: only one is open at a time, and the button of the open one is outlined in blue */
-  var pnMap = { recplay: 'recplaybox', recdel: 'recdelpick', recexp: 'recpick', diagbtn: 'lgpick', filebtn: 'fpickmenu' };
+  var pnMap = { recplay: 'recplaybox', recdel: 'recdelpick', recexp: 'recpick', recbin: 'recbinpick', diagbtn: 'lgpick', filebtn: 'fpickmenu' };
   function pnClose(except) {
     Object.keys(pnMap).forEach(function (b) { if (b === except) return; var o = $(pnMap[b]); if (!o) return; if (b === 'recplay') recPlayClose(); else o.remove(); });
     if (except !== 'pedbtn' && $('pedtx') && $('pedtx').textContent) $('pedbtn').click();
@@ -6574,8 +6579,28 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var pt = !!($('pedtx') && $('pedtx').textContent); $('pedbtn').classList.toggle('pnon', pt); any = any || pt;
     var st = document.querySelector('.settings'); if (st) st.classList.toggle('pn', any);
   }
-  ['recplay', 'recdel', 'recexp', 'diagbtn', 'filebtn', 'pedbtn'].forEach(function (id) { $(id).addEventListener('click', function () { pnClose(id); setTimeout(pnSync, 0); setTimeout(pnSync, 300); }, true); });
+  ['recplay', 'recdel', 'recexp', 'recbin', 'diagbtn', 'filebtn', 'pedbtn'].forEach(function (id) { $(id).addEventListener('click', function () { pnClose(id); setTimeout(pnSync, 0); setTimeout(pnSync, 300); }, true); });
   try { new MutationObserver(pnSync).observe(document.querySelector('.settings'), { childList: true, subtree: true }); } catch (e) {}
+  $('recbin').onclick = function () {                           // v769: the bin: bring a recording back, or remove it for good
+    var old = $('recbinpick'); if (old) { old.remove(); return; }
+    recBinPurge(); var box = document.createElement('div'); box.id = 'recbinpick'; box.style.cssText = 'display:grid;gap:6px;margin-top:6px';
+    if (!recBin.length) { var em = document.createElement('div'); em.style.cssText = 'font-size:14px;opacity:.75;line-height:1.4'; em.textContent = _t('ゴミ箱は空です。上書きされた録音や消した録音は、30日間ここに残ります。'); box.appendChild(em); }
+    recBin.slice().reverse().forEach(function (e) {
+      var left = Math.max(1, Math.ceil((e.gone + BIN_DAYS * 864e5 - Date.now()) / 864e5)), row = document.createElement('div'); row.style.cssText = 'display:grid;gap:6px;border-top:1px solid var(--line,#ccc);padding-top:6px';
+      var t = document.createElement('div'); t.style.cssText = 'line-height:1.4'; t.textContent = recLabel(e) + '　' + recMB(e.size) + ' MB　' + _t('あと{n}日で消えます').replace('{n}', left); row.appendChild(t);
+      var bs = document.createElement('div'); bs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+      var rb = document.createElement('button'); rb.type = 'button'; rb.textContent = _t('戻す'); rb.onclick = function () {
+        if (recIdx.length >= 5 && recIdx.every(function (x) { return x.keep; })) { toast(_t('5つの録音が残してあるので、戻せません。先に1つの✓を外してください。')); return; }
+        recBin = recBin.filter(function (x) { return x !== e; }); delete e.gone; recIdx.push(e); recIdx.sort(function (a, b) { return a.at - b.at; }); recTrim(e); recIndexSave(); recBinSave(); recShowSaved(); box.remove(); toast(_t('録音を戻しました'));
+      };
+      var db = document.createElement('button'); db.type = 'button'; db.textContent = _t('完全に消す'); db.onclick = function () {
+        if (!db._arm) { db._arm = 1; db.textContent = _t('もう一度押すと、消します'); db.style.fontWeight = '700'; return; }
+        store.delKey(e.k); recBin = recBin.filter(function (x) { return x !== e; }); recBinSave(); box.remove(); toast(_t('録音を消しました'));
+      };
+      bs.appendChild(rb); bs.appendChild(db); row.appendChild(bs); box.appendChild(row);
+    });
+    this.parentNode.insertBefore(box, this.nextSibling);
+  };
   var recDelArm = null;
   $('recdel').onclick = function () {                           // the recording to delete is chosen from the list (the last 5), or all of them; every deletion asks a second press
     var old = $('recdelpick'); if (old) { old.remove(); return; }
@@ -6591,7 +6616,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     };
     recIdx.slice().reverse().forEach(function (e) {
       if (e.keep) { var g = document.createElement('button'); g.type = 'button'; g.disabled = true; g.style.cssText = 'text-align:left;white-space:normal;line-height:1.4;opacity:.45'; g.textContent = '✓ ' + recLabel(e) + '　' + recMB(e.size) + ' MB　' + _t('（残してあるので消せません）'); box.appendChild(g); return; }
-      addRow(recLabel(e) + '　' + recMB(e.size) + ' MB', 'one', function () { store.delKey(e.k); recIdx = recIdx.filter(function (x) { return x !== e; }); recIndexSave(); }); });
+      addRow(recLabel(e) + '　' + recMB(e.size) + ' MB', 'one', function () { recIdx = recIdx.filter(function (x) { return x !== e; }); recIndexSave(); recBinAdd(e); }); });
     this.parentNode.insertBefore(box, this.nextSibling);
   };
 
