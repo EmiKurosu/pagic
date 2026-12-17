@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v767</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v768</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -866,7 +866,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var lang = (function () { var s = null; try { s = localStorage.getItem('lang'); } catch (e) {} if (s && s !== 'auto' && LOCALES[s]) return s; var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').toLowerCase(); return n.indexOf('ja') === 0 ? 'ja' : n.indexOf('de') === 0 ? 'de' : n.indexOf('ko') === 0 ? 'ko' : 'en'; })();
   if (window.KO) Object.keys(window.KO).forEach(function (k) { if (D[k]) D[k][2] = window.KO[k]; else D[k] = [window.KO[k], window.KO[k], window.KO[k]]; });      // Korean: where a sentence has no Korean yet, the English one is shown
   Object.assign(D, {"曲が始まる場所を選ぶ": ["Choose where the piece begins", "Anfang des Stücks wählen"], "録音の最初に雑音や話し声が入っているときは、曲が始まる場所まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。そこより前は、使いません。": ["If the recording begins with noise or talking, play it up to where the music starts and pause. You can also move the bar below. Everything before that place is not used.", "Beginnt die Aufnahme mit Geräuschen oder Sprechen, spielen Sie sie bis zum Beginn der Musik ab und pausieren Sie. Sie können auch den Balken unten verschieben. Alles davor wird nicht verwendet."]});
-  Object.assign(D, {"押した順番：": ["Pressed so far: ", "Bisher gedrückt: "], "繰り返し": ["Repeat ", "Wdh. "], "旗": ["flag", "Fahne"], "矢印": ["arrow", "Pfeil"]});
+  Object.assign(D, {"第1括弧": ["1st ending", "1. Klammer"], "⚠ 「{m}」は、前に置いた印より前の位置に置いてください。": ["⚠ Place \"{m}\" before the mark you placed first.", "⚠ Bitte setzen Sie „{m}“ vor die vorherige Markierung."], "楽譜の位置は、トリミングを終えると反映されます（楽譜が短いページだけ動きます）": ["The score position is applied when you finish trimming (only pages with short music move).", "Die Position der Noten wird nach dem Zuschneiden übernommen (nur bei Seiten mit kurzer Notenlänge)."], "押した順番：": ["Pressed so far: ", "Bisher gedrückt: "], "繰り返し": ["Repeat ", "Wdh. "], "旗": ["flag", "Fahne"], "矢印": ["arrow", "Pfeil"]});
   var norm = function (s) { return s.replace(/\s+/g, ' ').trim(); }, DN = {};
   Object.keys(D).forEach(function (k) { DN[norm(k)] = D[k]; });
   function pick(e) { return lang === 'de' ? e[1] : lang === 'ko' ? (e[2] || e[0]) : e[0]; }
@@ -4418,7 +4418,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
 
   /* ---------- repeats: a flag where the repeat returns to, an arrow at the repeat sign ---------- */
   /* "back to the start / to the Segno" families: D.C. al Fine, D.S. al Fine, D.C. al Coda, D.S. al Coda. The marks of each, in reading order: */
-  var DAK = { fine: ['fine', 'dc'], dsfine: ['sg', 'fine', 'dc'], ccoda: ['tc', 'dc', 'cd'], dscoda: ['sg', 'tc', 'dc', 'cd'], dcpc: ['cs', 'ce', 'dc'] }, DAT = { sg: 'tsg', fine: 'tfi', tc: 'ttc', dc: 'tdc' };
+  var DAK = { fine: ['fine', 'dc'], dsfine: ['sg', 'fine', 'dc'], ccoda: ['tc', 'dc', 'cd'], dscoda: ['sg', 'tc', 'dc', 'cd'], dcpc: ['cs', 'ce', 'dc'] }, DAT = { sg: 'tsg', fine: 'tfi', tc: 'ttc', dc: 'tdc' }, DAP = { fine: ['dc', 'fine'], dsfine: ['dc', 'sg', 'fine'], ccoda: ['dc', 'tc', 'cd'], dscoda: ['dc', 'sg', 'tc', 'cd'], dcpc: ['dc', 'cs', 'ce'] };      // v768: DAK = reading order (for the playing); DAP = the order in which the marks are placed: the D.C. / D.S. first, then where it goes (like the repeat: the sign, then the place it returns to)
   function isDA(q) { return !!q && !!(q.da || q.dc); }
   function daKind(q) { return q.da || 'fine'; }
   function daMarks(q) { return DAK[daKind(q)] || []; }
@@ -4497,7 +4497,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     $('wrecbox').hidden = !W.reps.some(function (r) { return !r.skip; });
     $('wreppick').textContent = W.reps.length ? _t('繰り返し、括弧付きの繰り返し、飛ばす箇所がある曲の印を直す') : _t('繰り返し、括弧付きの繰り返し、飛ばす箇所がある曲に印をつける');
   }
-  function daHeader() { var sq = DAK[W.daKind] || [], m = sq[W.daI], q = W.repCur || { da: W.daKind }; return _t('「{m}」の小節をタップして、置いてください。（{i} / {n}）').replace('{m}', m === 'cd' ? _t('飛ぶ先の Coda') : daName(q, m)).replace('{i}', W.daI + 1).replace('{n}', sq.length); }
+  function daHeader() { var sq = DAP[W.daKind] || [], m = sq[W.daI], q = W.repCur || { da: W.daKind }; return _t('「{m}」の小節をタップして、置いてください。（{i} / {n}）').replace('{m}', m === 'cd' ? _t('飛ぶ先の Coda') : daName(q, m)).replace('{i}', W.daI + 1).replace('{n}', sq.length); }
   function daStart(kind) { W.repStep = 5; W.daKind = kind; W.daI = 0; W.repCur = null; wrepshow(W.repPage); }
   function wrepshow(pg) {
     W.repPage = Math.max(1, Math.min(W.imgs.length, pg)); $('repimg').src = W.imgs[W.repPage - 1].data; $('repcap').textContent = W.repPage + ' / ' + W.imgs.length + _t(' ページ');
@@ -4602,7 +4602,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   $('repundo').onclick = function () {
     if (W.repStep === 7) { W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repCur = null; W.repStep = 6; }
     else if (W.repStep === 6) W.repStep = 0;
-    else if (W.repStep === 5) { if (W.repCur && W.daI > 0) { delete W.repCur[DAK[W.daKind][W.daI - 1]]; W.daI--; } if (!W.repCur || W.daI <= 0) { W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repCur = null; W.repStep = 0; W.daI = 0; } }
+    else if (W.repStep === 5) { if (W.repCur && W.daI > 0) { delete W.repCur[DAP[W.daKind][W.daI - 1]]; W.daI--; } if (!W.repCur || W.daI <= 0) { W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repCur = null; W.repStep = 0; W.daI = 0; } }
     else if (W.repStep === 2 && W.repCur && W.repCur.jf) { W.repCur.arrow = null; W.repStep = 1; }
     else if (W.repStep === 2) { W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repCur = null; W.repStep = 1; }
     else if (W.repStep === 1 && W.repCur && W.repCur.jf) { W.reps = W.reps.filter(function (r) { return r !== W.repCur; }); W.repCur = null; W.repStep = 0; }
@@ -4619,8 +4619,9 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       W.repCur.arrow = { page: W.repPage, fx: fx, fy: fy }; W.repCur = null; W.repStep = 0; repSort();
     }
     else if (W.repStep === 5) {
-      var dseq = DAK[W.daKind], dk = dseq[W.daI], dprev = W.repCur && W.daI > 0 ? W.repCur[dseq[W.daI - 1]] : null;
-      if (dprev && wBefore({ page: W.repPage, fx: fx, fy: fy }, dprev)) { $('reph').textContent = _t('⚠ 「{m}」は、前に置いた印より後ろの位置に置いてください。').replace('{m}', dk === 'cd' ? _t('飛ぶ先の Coda') : daName(W.repCur, dk)); return; }
+      var dseq = DAP[W.daKind], dk = dseq[W.daI], dpt = { page: W.repPage, fx: fx, fy: fy }, dord = DAK[W.daKind], dbad = null;
+      for (var di = 0; di < W.daI && !dbad; di++) { var pk = dseq[di], pm = W.repCur && W.repCur[pk]; if (!pm) continue; var isAfter = dord.indexOf(dk) > dord.indexOf(pk); if (isAfter ? wBefore(dpt, pm) : wBefore(pm, dpt)) dbad = isAfter ? 'after' : 'before'; }
+      if (dbad) { $('reph').textContent = (dbad === 'after' ? _t('⚠ 「{m}」は、前に置いた印より後ろの位置に置いてください。') : _t('⚠ 「{m}」は、前に置いた印より前の位置に置いてください。')).replace('{m}', dk === 'cd' ? _t('飛ぶ先の Coda') : daName(W.repCur, dk)); return; }
       if (!W.repCur) { W.repCur = { id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e3).toString(36), color: REPCOL[W.reps.length % REPCOL.length], da: W.daKind }; W.reps.push(W.repCur); }
       W.repCur[dk] = { page: W.repPage, fx: fx, fy: fy }; W.daI++;
       if (W.daI >= dseq.length) {
@@ -5147,7 +5148,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     } catch (e2) {}
     $('wautomsg').hidden = !preK; $('wautomsg').textContent = preK ? _t('このページでは、「ここでめくりたい」は押しません。録音が{k}ページ目に入ったら、すぐ下の「録音が{k}ページ目に入ったら、ここを押す」を押してください。').replace(/\{k\}/g, preK) : ''; $('wprenext').hidden = !preK; if (preK) $('wprenext').textContent = _t('録音が{k}ページ目に入ったら、ここを押す').replace('{k}', preK);
     var evW = false; if (rr && pend) { var sw = wstate(), nxw = sw.sq[sw.ptr + 1]; evW = !!(nxw && nxw.ev && pend.r && nxw.id === pend.r.id && (pend.group ? pend.group.some(function (g) { return g.key === nxw.ev; }) : pend.key === nxw.ev)); }      /* the page changes at the moment of this very press (back to the flag, to the second ending): its button must be there before that page is reached */
-    var showRep = !!pend && (p >= pend.page || (rr && !!pend.second && !(pend.kind === 'a' && pend.r && !isDA(pend.r) && !pend.r.jf)) || evW);      /* a first-pass mark is asked for only from the page it stands on; the second-pass ones (after the jump back) belong to an earlier page than the one shown */ $('wrepbtns').hidden = !showRep; var has = function (k) { return !!pend && (pend.group ? pend.group.some(function (g) { return g.kind === k; }) : pend.kind === k); }; $('wflagb').hidden = !showRep || !has('f'); $('warrowb').hidden = !showRep || !has('a'); $('wjumpb').hidden = !showRep || !has('j');
+    var showRep = !!pend && (p >= pend.page || (rr && !!pend.second && pend.kind !== 'j' && !(pend.kind === 'a' && pend.r && !isDA(pend.r) && !pend.r.jf)) || evW);      /* a first-pass mark is asked for only from the page it stands on; the second-pass ones (after the jump back) belong to an earlier page than the one shown */ $('wrepbtns').hidden = !showRep; var has = function (k) { return !!pend && (pend.group ? pend.group.some(function (g) { return g.kind === k; }) : pend.kind === k); }; $('wflagb').hidden = !showRep || !has('f'); $('warrowb').hidden = !showRep || !has('a'); $('wjumpb').hidden = !showRep || !has('j');
     $('wfineb').hidden = !showRep || !has('fi'); $('wdcb').hidden = !showRep || !has('dc'); $('wsegb').hidden = !showRep || !has('sg'); $('wtcb').hidden = !showRep || !has('tc'); $('wcdb').hidden = !showRep || !has('cd');
     if (pend && pend.r && isDA(pend.r)) $('wdcb').textContent = daName(pend.r, 'dc') + _t(' の小節を弾き終えた');
     if (showRep) [['f', 'wflagb'], ['j', 'wjumpb'], ['a', 'warrowb'], ['fi', 'wfineb'], ['dc', 'wdcb'], ['sg', 'wsegb'], ['tc', 'wtcb'], ['cd', 'wcdb']].forEach(function (q) { if (has(q[0])) { var bt = $(q[1]); bt.style.borderColor = pend.r.color; bt.style.boxShadow = '0 0 0 3px ' + pend.r.color; } });
