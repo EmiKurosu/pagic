@@ -306,6 +306,7 @@
   .rmk.wnext::after { content: ''; position: absolute; inset: -12px; border: 4px solid #e11d1d; border-radius: 50%; pointer-events: none; animation: wnp 1s ease-in-out infinite; }
   @keyframes wnp { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
   .rmk { position: absolute; line-height: 0; filter: drop-shadow(0 0 2px #fff); }
+  .rmk::before { content: ''; position: absolute; inset: -10px; }      /* (v761: the pictures are smaller, the touch area is not) */
   #repw { position: fixed; inset: 0; z-index: 42; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   #repw[hidden], #repw button[hidden] { display: none; }
   #repw .rbox { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; padding: 8px 0 80px; }
@@ -338,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v756</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v762</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -738,6 +739,7 @@
     <div id="wtapview" hidden>
       <h2 id="wh">印を付けます</h2>
       <div id="wstat"></div>
+      <small id="wpresslog" style="display:block;color:var(--dim);line-height:1.5"></small>
       <div id="wseam" hidden style="margin-top:6px;padding:8px 10px;border-radius:8px;font-weight:600;font-size:.95em"></div>
       <div id="wlevelbox" hidden><div class="meter" style="width:100%;height:12px"><i id="wlevel"></i></div><div id="wlevelmsg" style="font-size:14px;margin-top:4px"></div></div>
       <div id="wbtrow" hidden><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="wbtmode"> <span>拍をタップして覚える方式（試験）：1拍目のたびに、下のボタンを押します</span></label></div>
@@ -864,6 +866,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var lang = (function () { var s = null; try { s = localStorage.getItem('lang'); } catch (e) {} if (s && s !== 'auto' && LOCALES[s]) return s; var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'ja').toLowerCase(); return n.indexOf('ja') === 0 ? 'ja' : n.indexOf('de') === 0 ? 'de' : n.indexOf('ko') === 0 ? 'ko' : 'en'; })();
   if (window.KO) Object.keys(window.KO).forEach(function (k) { if (D[k]) D[k][2] = window.KO[k]; else D[k] = [window.KO[k], window.KO[k], window.KO[k]]; });      // Korean: where a sentence has no Korean yet, the English one is shown
   Object.assign(D, {"曲が始まる場所を選ぶ": ["Choose where the piece begins", "Anfang des Stücks wählen"], "録音の最初に雑音や話し声が入っているときは、曲が始まる場所まで再生してから、一時停止してください。下のバーを動かして、位置を選ぶこともできます。そこより前は、使いません。": ["If the recording begins with noise or talking, play it up to where the music starts and pause. You can also move the bar below. Everything before that place is not used.", "Beginnt die Aufnahme mit Geräuschen oder Sprechen, spielen Sie sie bis zum Beginn der Musik ab und pausieren Sie. Sie können auch den Balken unten verschieben. Alles davor wird nicht verwendet."]});
+  Object.assign(D, {"押した順番：": ["Pressed so far: ", "Bisher gedrückt: "], "繰り返し": ["Repeat ", "Wdh. "], "旗": ["flag", "Fahne"], "矢印": ["arrow", "Pfeil"]});
   var norm = function (s) { return s.replace(/\s+/g, ' ').trim(); }, DN = {};
   Object.keys(D).forEach(function (k) { DN[norm(k)] = D[k]; });
   function pick(e) { return lang === 'de' ? e[1] : lang === 'ko' ? (e[2] || e[0]) : e[0]; }
@@ -1362,6 +1365,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (this.anc) reachU = U(this, this.anc.pos) + vmax * (t - this.anc.t) + mg;
       if (this.hi && t - this.hi.t <= 4) reachU = Math.max(reachU, U(this, this.hi.pos) + vmax * (t - this.hi.t) + mg);      // a short dip backwards must not make the way forward 'implausible': the highest place of the last 4 s counts too
       var plaus = pU <= reachU;
+      if (this._lp !== undefined && Math.abs(pos - this._lp) > 0.4) this.stdyS = 0; else if (!silent && conf >= 0.9 && match >= 0.7) this.stdyS = (this.stdyS || 0) + this.dt; else this.stdyS = 0; this._lp = pos;
+      if (!plaus && (this.stdyS || 0) >= 3) { this.anc = null; this.hi = null; plaus = true; }      // v758: after a jump (for instance from one copy of a repeated passage to the other) the place stays sure (0.9) and matches (0.7) and moves on steadily for 3 s: it was a real move, not the tracker being fooled, so it is believed at once (before, the old place held it back for 12 s: no preview, a late turn)
       if (conf0 && plaus) {
         if (!this.vAnc) this.vAnc = { pos: pos, t: t }; else if (t - this.vAnc.t >= 1.5) { var vv = (pU - U(this, this.vAnc.pos)) / (t - this.vAnc.t); if (vv >= 0 && vv < (useS ? 3 : 1)) this.vEma = this.vEma ? 0.7 * this.vEma + 0.3 * vv : vv; this.vAnc = { pos: pos, t: t }; }
         this.anc = { pos: pos, t: t }; if (!this.hi || pos >= this.hi.pos || t - this.hi.t > 4) this.hi = { pos: pos, t: t };
@@ -2479,10 +2484,9 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (gp) { var odd = gp.q % 2 !== 0, bw = odd ? h : w, bh = odd ? w : h; w = bw * (1 - gp.l - gp.r); h = bh * (1 - gp.t - gp.b); }
     return w > 0 && h > 0 ? { w: w, h: h } : null;
   }
-  function spreadScale(k, c) {      // two pages side by side: ONE size for every page of the song (the smallest fit of all pages), so nothing grows or shrinks when the pages are turned or swiped
-    var f = document.body.classList.contains('full') ? 1 : 0.98, vw = viewW(c), sc = Infinity, q, dm;
-    for (q = 1; q <= maxPage; q++) { dm = cropDims(q); if (dm) sc = Math.min(sc, Math.min(vw / dm.w, c.height / dm.h) * f); }
-    return sc === Infinity ? 1 : sc;
+  function spreadScale(p, c) {      // two pages side by side: every page gets the size that fills its own half (v762; before, one size for all pages = the smallest fit, so a page with a different crop stayed small)
+    var f = document.body.classList.contains('full') ? 1 : 0.98, dm = cropDims(p);
+    return dm ? Math.min(viewW(c) / dm.w, c.height / dm.h) * f : 1;
   }
   function drawSecond(g, c, d, kOv) {      // the partner page is made with its colour adjustment at once (like the page being played), never first in its plain picture
     var ps0 = paSync; paSync = true; try { return drawSecond0(g, c, d, kOv); } finally { paSync = ps0; }
@@ -2494,7 +2498,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (gp) { var w0 = r0.x1 - r0.x0, h0 = r0.y1 - r0.y0, odd = gp.q % 2 !== 0, bw = odd ? h0 : w0, bh = odd ? w0 : h0, bx = pcx - bw / 2, by = pcy - bh / 2;
       th = (gp.q * 90 + gp.f) * Math.PI / 180; ka = (gp.h || 0) / 100 * 0.35 / (bw / 2); kb = (gp.v || 0) / 100 * 0.35 / (bh / 2); cw = bw;
       reg = { img: r0.img, x0: bx + gp.l * bw, x1: bx + bw - gp.r * bw, y0: by + gp.t * bh, y1: by + bh - gp.b * bh }; }
-    var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s2 = spreadScale(k, c), ox = x0 + hw / 2 - w * s2 / 2, oy = c.height / 2 - h * s2 / 2 + geoY(p2, h, s2, c);
+    var w = reg.x1 - reg.x0, h = reg.y1 - reg.y0, full = document.body.classList.contains('full'), s2 = spreadScale(p2, c), ox = x0 + hw / 2 - w * s2 / 2, oy = c.height / 2 - h * s2 / 2 + geoY(p2, h, s2, c);
     v2 = { page: p2, s: s2, ox: ox, oy: oy, reg: reg, cs: Math.cos(th), sn: Math.sin(th), pcx: pcx, pcy: pcy, ka: ka, kb: kb, cw: cw }; if (!kOv) view2 = v2;
     g.save(); g.beginPath(); g.rect(ox, oy, w * s2, h * s2); g.clip(); g.imageSmoothingQuality = 'high'; g.fillStyle = gp ? pageTone(r0.img, p2) : '#fff'; g.fillRect(ox, oy, w * s2, h * s2);
     if (gp && (ka || kb)) { g.setTransform(1, 0, 0, 1, 0, 0); meshDraw(g, paSrc(r0.img, p2), r0, v2, 14); }
@@ -3409,13 +3413,13 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       }
       if (r.flag.page === repPg) {                                                  // flag: where the repeat returns to
         var fx = vX(v, r.flag.fx * sz.w, r.flag.fy * sz.h), fy = vY(v, r.flag.fx * sz.w, r.flag.fy * sz.h);
-        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 34 * u); g.lineTo(fx + 24 * u, fy - 26 * u); g.lineTo(fx, fy - 18 * u); g.closePath();
-        g.strokeStyle = '#fff'; g.lineWidth = 6 * u; g.stroke(); g.strokeStyle = '#222'; g.fillStyle = r.color; g.lineWidth = 2.6 * u; g.stroke(); g.fill();
+        var fu = u * 0.6, f1 = function () { g.beginPath(); g.moveTo(fx + 2 * fu, fy - 15 * fu); g.lineTo(fx + 2 * fu, fy + 15 * fu); }, f2 = function () { g.beginPath(); g.moveTo(fx + 12 * fu, fy - 15 * fu); g.lineTo(fx + 12 * fu, fy + 15 * fu); g.moveTo(fx + 12 * fu, fy); g.lineTo(fx + 48 * fu, fy); g.moveTo(fx + 34 * fu, fy - 13 * fu); g.lineTo(fx + 48 * fu, fy); g.lineTo(fx + 34 * fu, fy + 13 * fu); };
+        f1(); g.strokeStyle = '#fff'; g.lineWidth = 14 * fu; g.stroke(); f2(); g.lineWidth = 10 * fu; g.stroke(); f1(); g.strokeStyle = '#222'; g.lineWidth = 10 * fu; g.stroke(); f2(); g.lineWidth = 6.4 * fu; g.stroke(); f1(); g.strokeStyle = r.color; g.lineWidth = 6.4 * fu; g.stroke(); f2(); g.lineWidth = 3 * fu; g.stroke();      // v761: a thick and a thin bar and an arrow pointing on
       }
       if (r.arrow.page === repPg) {                                                 // arrow: the repeat sign (a left arrow ending in a bar)
         var ax = vX(v, r.arrow.fx * sz.w, r.arrow.fy * sz.h), ay = vY(v, r.arrow.fx * sz.w, r.arrow.fy * sz.h);
-        var au = u * 0.72, pth = function () { g.beginPath(); g.moveTo(ax - 3 * au, ay - 15 * au); g.lineTo(ax - 3 * au, ay + 15 * au); g.moveTo(ax - 3 * au, ay); g.lineTo(ax - 44 * au, ay); g.moveTo(ax - 28 * au, ay - 14 * au); g.lineTo(ax - 44 * au, ay); g.lineTo(ax - 28 * au, ay + 14 * au); };
-        pth(); g.strokeStyle = '#fff'; g.lineWidth = 11 * au; g.stroke(); pth(); g.strokeStyle = '#222'; g.lineWidth = 7 * au; g.stroke(); pth(); g.strokeStyle = r.color; g.lineWidth = 3.6 * au; g.stroke();
+        var au = u * 0.6, pth = function () { g.beginPath(); g.moveTo(ax - 3 * au, ay - 15 * au); g.lineTo(ax - 3 * au, ay + 15 * au); g.moveTo(ax - 3 * au, ay); g.lineTo(ax - 44 * au, ay); g.moveTo(ax - 28 * au, ay - 14 * au); g.lineTo(ax - 44 * au, ay); g.lineTo(ax - 28 * au, ay + 14 * au); };
+        pth(); g.strokeStyle = '#fff'; g.lineWidth = 10 * au; g.stroke(); pth(); g.strokeStyle = '#222'; g.lineWidth = 6.4 * au; g.stroke(); pth(); g.strokeStyle = r.color; g.lineWidth = 3 * au; g.stroke();
         var bx = ax + 6 * u, by = ay - 24 * u, br = 15 * u; g.globalAlpha = 1;                // the ✕ at the arrow's upper right: tap = no repeat this time
         g.beginPath(); g.arc(bx, by, br, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.2 * u; g.strokeStyle = off ? '#15803d' : '#b91c1c'; g.stroke();
         g.strokeStyle = off ? '#15803d' : '#b91c1c'; g.lineWidth = 3 * u; g.beginPath();
@@ -3424,9 +3428,10 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         repHits.push({ id: r.id, page: repPg, x: bx, y: by, r: br });
       }
       if (r.jf && r.jf.page === repPg) {                                           // "the first ending starts here": a bar and an arrow pointing on
-        var jx = vX(v, r.jf.fx * sz.w, r.jf.fy * sz.h), jy = vY(v, r.jf.fx * sz.w, r.jf.fy * sz.h), ju = u * 0.72;
+        var jx = vX(v, r.jf.fx * sz.w, r.jf.fy * sz.h), jy = vY(v, r.jf.fx * sz.w, r.jf.fy * sz.h), ju = u * 0.6;
         var pj = function () { g.beginPath(); g.moveTo(jx + 3 * ju, jy - 15 * ju); g.lineTo(jx + 3 * ju, jy + 15 * ju); g.moveTo(jx + 3 * ju, jy); g.lineTo(jx + 44 * ju, jy); g.moveTo(jx + 28 * ju, jy - 14 * ju); g.lineTo(jx + 44 * ju, jy); g.lineTo(jx + 28 * ju, jy + 14 * ju); };
-        pj(); g.strokeStyle = '#fff'; g.lineWidth = 11 * ju; g.stroke(); pj(); g.strokeStyle = '#222'; g.lineWidth = 7 * ju; g.stroke(); pj(); g.strokeStyle = r.color; g.lineWidth = 3.6 * ju; g.stroke();
+        pj(); g.strokeStyle = '#fff'; g.lineWidth = 10 * ju; g.stroke(); pj(); g.strokeStyle = '#222'; g.lineWidth = 6.4 * ju; g.stroke(); pj(); g.strokeStyle = r.color; g.lineWidth = 3 * ju; g.stroke();
+        g.font = '700 ' + Math.round(17 * ju) + 'px -apple-system, sans-serif'; g.textBaseline = 'bottom'; g.lineJoin = 'round'; g.lineWidth = 5 * ju; g.strokeStyle = '#fff'; g.strokeText('1', jx + 8 * ju, jy - 8 * ju); g.fillStyle = r.color; g.fillText('1', jx + 8 * ju, jy - 8 * ju);      // (a small 1: the first ending)
       }
       g.restore();
     });
@@ -3925,6 +3930,12 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function lbOpen(i) { if (!W || !W.imgs.length) return; lbI = Math.max(0, Math.min(W.imgs.length - 1, i)); $('lbimg').src = W.imgs[lbI].data; $('lbcap').textContent = (lbI + 1) + ' / ' + W.imgs.length + _t(' ページ'); $('lightbox').hidden = false; }
   $('lbprev').onclick = function () { lbOpen(lbI - 1); }; $('lbnext').onclick = function () { lbOpen(lbI + 1); }; $('lbclose').onclick = function () { lbShut(); };
   $('lbimg').onclick = function () { lbShut(); };
+  (function () {      // v760: swipe to the next / previous page (as on the other screens: to the left = the next page)
+    var lb = $('lightbox'), sx = null, sy = null;
+    lb.addEventListener('touchstart', function (e) { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+    lb.addEventListener('touchend', function (e) { if (sx === null || !e.changedTouches.length) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) lbOpen(lbI + (dx < 0 ? 1 : -1)); }, { passive: true });
+    var px = null; lb.addEventListener('mousedown', function (e) { px = e.clientX; }); lb.addEventListener('mouseup', function (e) { if (px === null) return; var dx = e.clientX - px; px = null; if (Math.abs(dx) > 80) lbOpen(lbI + (dx < 0 ? 1 : -1)); });
+  })();
   function wthumbs() {
     wDraftSave(); var box = $('wthumbs'); box.innerHTML = '';
     W.imgs.forEach(function (im, i) {
@@ -4437,11 +4448,11 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   var REPCOL = ['#f2c200', '#e03131', '#1c7ed6', '#f08c00', '#9c36b5', '#2f9e44'];
   function repSvg(kind, col, sz) {
     return kind === 'f'
-      ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M5 22V3" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><path d="M5.6 3.6L20 8.2 5.6 13z" fill="' + col + '" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+      ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 4v16M9 4v16M9 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 4v16" stroke="' + col + '" stroke-width="2.8" stroke-linecap="round"/><path d="M9 4v16M9 12H21.5M16.5 7l5 5-5 5" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : kind.length <= 2 && 'DSFTC'.indexOf(kind) >= 0 ? pillSvg(kind, col, Math.round(sz * 1.15), Math.round(sz * 0.6))
       : kind === 'e' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M21 3V17M21 17H3M9 11L3 17 9 23" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 3V17M21 17H3M9 11L3 17 9 23" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
       : kind === 'k' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 7V21M3 7H21M15 1L21 7 15 13" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7V21M3 7H21M15 1L21 7 15 13" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      : kind === 'j' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 5v14" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M6 12h13M14 6l6 6-6 6" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 5v14" stroke="' + col + '" stroke-width="1.2" stroke-linecap="round"/><path d="M6 12h13M14 6l6 6-6 6" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : kind === 'j' ? '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M3 5v14" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M6 12h13M14 6l6 6-6 6" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 5v14" stroke="' + col + '" stroke-width="1.2" stroke-linecap="round"/><path d="M6 12h13M14 6l6 6-6 6" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="5.5" y="9.5" font-size="8" font-weight="700" font-family="-apple-system,sans-serif" fill="' + col + '" stroke="#fff" stroke-width="1.4" paint-order="stroke">1</text></svg>'
       : '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '"><path d="M21 5v14" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M18 12H5M10 6l-6 6 6 6" fill="none" stroke="#222" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 12H5M10 6l-6 6 6 6" fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
   function repMarks(box, page, reps, sz) {                    // little flag / arrow pictures on top of a page picture (positions are fractions of the picture)
@@ -4449,8 +4460,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     reps.forEach(function (r) {
       (r.skip ? [['k', r.flag], ['e', r.arrow]] : [['f', r.flag], ['a', r.arrow], ['j', r.jf], [r.sg || (r.da && r.da.indexOf('ds') === 0) ? 'DS' : 'D', r.dc], ['F', r.fine], ['S', r.sg], ['T', r.tc], ['C', r.cd], ['C', r.cs], ['F', r.ce]]).forEach(function (q) {
         if (!q[1] || q[1].page !== page) return;
-        var d = document.createElement('div'); d.className = 'rmk'; d.dataset.rid = r.id; d.dataset.q = q[0] === 'DS' ? 'D' : q[0]; d.innerHTML = repSvg(q[0], r.color, sz);
-        d.style.left = (q[1].fx * 100) + '%'; d.style.top = (q[1].fy * 100) + '%'; d.style.transform = q[0] === 'f' ? 'translate(-21%,-92%)' : q[0] === 'j' ? 'translate(-12%,-50%)' : q[0] === 'k' ? 'translate(-12%,-58%)' : q[0] === 'e' ? 'translate(-88%,-58%)' : 'DSFTC'.indexOf(q[0]) >= 0 ? 'translate(-50%,-50%)' : 'translate(-88%,-50%)'; box.appendChild(d);
+        var d = document.createElement('div'); d.className = 'rmk'; d.dataset.rid = r.id; d.dataset.q = q[0] === 'DS' ? 'D' : q[0]; d.innerHTML = repSvg(q[0], r.color, 'faejk'.indexOf(q[0]) >= 0 ? Math.round(sz * 0.8) : sz);
+        d.style.left = (q[1].fx * 100) + '%'; d.style.top = (q[1].fy * 100) + '%'; d.style.transform = q[0] === 'f' ? 'translate(-13%,-50%)' : q[0] === 'j' ? 'translate(-12%,-50%)' : q[0] === 'k' ? 'translate(-12%,-58%)' : q[0] === 'e' ? 'translate(-88%,-58%)' : 'DSFTC'.indexOf(q[0]) >= 0 ? 'translate(-50%,-50%)' : 'translate(-88%,-50%)'; box.appendChild(d);
       });
     });
   }
@@ -4963,13 +4974,13 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   function wPreK() { return 0; }      // (replaced by the several-pages view: wMulti)
   $('wprenext').onclick = function () { if (W) { W.preDone = true; wupdate(); } };
   function wpage() { if (wpartK()) return Math.min(W.imgs.length, wpartK() + (wRangeM() ? Math.min(W.taps ? W.taps.length : 0, wRangeM()) : (W.taps && W.taps.length ? 1 : 0))); if (wseq()) { var st = wstate(); return st.sq[st.ptr].p; } return Math.min(W.imgs.length, W.taps.length + 1); }     // page being played now
+  function wFirstSys(m) { var sy = wSysOf(m); return sy !== null ? sy === 0 : m.fy <= 0.3; }      // v761: is the mark in the first line of its page? (counted from the music itself; the height on the page only while the picture is not analysed yet)
   function wAutoOn() { var c = $('wautoend'); return !c || c.checked; }
   function wIsLast(a) {       // is this spot on the last system of its page? (low on the page, or the picture's own line analysis says so)
     if (!a || !W) return false; if (typeof a.fx === 'number' && a.fx < 0.85) return false;      // the arrow is not at the right end of the system: bars follow it on the same system, so it is not the page end (the arrival must be marked by its own press)
-    if (a.fy >= 0.78) return true;
-    var im = W.imgs[a.page - 1]; if (!im) return false;
+    var im = W.imgs[a.page - 1]; if (!im) return a.fy >= 0.78;
     if (im.lastFn === undefined) { im.lastFn = null; var g = new Image(); g.onload = function () { try { var m = Song.inkMap(g), hh = g.naturalHeight; im.lastFn = function (fy) { return !!(m.isLastLine && m.isLastLine(fy * hh)); }; } catch (e) {} if (W) wupdate(); }; g.src = im.data; }
-    return im.lastFn ? im.lastFn(a.fy) : false;
+    return im.lastFn ? im.lastFn(a.fy) : a.fy >= 0.78;
   }
   function wAutoEnd(r) {      // a plain repeat whose arrow is in the last system of a page that is followed by another page: the second time at the arrow is the page turn itself, so the turn press stands for it
     return !!W && wrec() && !r.recOnce && wAutoOn() && !r.skip && !isDA(r) && !r.jf && r.arrow && r.arrow.page < W.imgs.length && wIsLast(r.arrow);
@@ -4978,18 +4989,18 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     return !!W && wrec() && !r.recOnce && wAutoOn() && !r.skip && !isDA(r) && !r.jf && r.arrow && r.arrow.page === W.imgs.length && wIsLast(r.arrow);
   }
   function wAutoStart(r) {    // a flag at the very beginning of the song: the playing starts there, nothing to tap
-    return !!W && !wpartK() && !(W.zf && W.zf.s) && !!r.flag && !r.skip && !isDA(r) && r.flag.page === 1 && r.flag.fy <= 0.3 && r.flag.fx <= 0.35;
+    return !!W && !wpartK() && !(W.zf && W.zf.s) && !!r.flag && !r.skip && !isDA(r) && r.flag.page === 1 && wFirstSys(r.flag) && r.flag.fx <= 0.35 && !W.reps.some(function (q) { return q !== r && ['flag', 'arrow', 'jf', 'sg', 'tc', 'fine', 'dc', 'cd'].some(function (k) { var m = q[k]; return !!m && m.page === 1 && wBefore(m, r.flag); }); });      // v759: only the FIRST mark of the page can be the start of the song (a flag at the start of the second line of a page with a big title is not: its time was set to 0 and the repeat then went back to the very beginning)
   }
   function wAutoPageFlag(r) { // a flag at the beginning of a page (top system, left side): its moment is the page turn that leads to this page
-    return !!W && !wpartK() && !!r.flag && !r.skip && !isDA(r) && r.flag.page >= 2 && r.flag.fy <= 0.3 && r.flag.fx <= 0.3 && !wAutoFlag(r);
+    return !!W && !wpartK() && !!r.flag && !r.skip && !isDA(r) && r.flag.page >= 2 && wFirstSys(r.flag) && r.flag.fx <= 0.3 && !wAutoFlag(r);
   }
   function wAutoFlag(r) {     // a flag in the top system of the page that follows such an arrow: its time is the moment of that second arrow
-    if (!W || !r.flag || r.skip || isDA(r) || r.flag.page < 2 || !(r.flag.fy <= 0.3)) return false;
+    if (!W || !r.flag || r.skip || isDA(r) || r.flag.page < 2 || !wFirstSys(r.flag)) return false;
     return W.reps.some(function (q) { return q !== r && wAutoEnd(q) && q.arrow.page === r.flag.page - 1; });
   }
   function wAutoFlagAfter(r) {      // a flag that stands right behind the arrow of another plain repeat (same system, e.g. ‖: ... :‖: ... ): it is that repeat's end, so there is nothing to tap for it
     if (!W || !r || !r.flag || r.skip || isDA(r)) return null; var f = null;
-    W.reps.forEach(function (q) { if (!f && q !== r && !q.skip && !isDA(q) && q.arrow && !q.jf && q.arrow.page === r.flag.page && wSameSys(q.arrow, r.flag) && r.flag.fx - q.arrow.fx > -0.01 && r.flag.fx - q.arrow.fx < 0.1) f = q; });
+    W.reps.forEach(function (q) { if (!f && q !== r && !q.skip && !isDA(q) && q.arrow && !q.jf && q.arrow.page === r.flag.page && ((wSameSys(q.arrow, r.flag) && r.flag.fx - q.arrow.fx > -0.01 && r.flag.fx - q.arrow.fx < 0.1) || (function () { var sa = wSysOf(q.arrow), sb = wSysOf(r.flag); return sa !== null && sb !== null && sb === sa + 1 && q.arrow.fx > 0.8 && r.flag.fx < 0.35; })())) f = q; });      // (v759: also the flag at the start of the very next line: the bar after the arrow's bar)
     return f;
   }
   function wAutoSkipFlag(r, q0) {      // a skip that starts right behind the arrow of a repeat (same system, e.g. the Coda after the last repeat): the skipped part begins at the very moment the second time through the repeat ends = the page turn, so its start has no time of its own to tap
@@ -5018,7 +5029,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var K = wpartK(); if (!K || !W || W.frozen || W.partMerged || (W.taps && W.taps.length)) return null;
     var KT = [['flag', 'tf', 'f'], ['jf', 'tj', 'j'], ['arrow', 'ta', 'a'], ['sg', 'tsg', 'sg'], ['tc', 'ttc', 'tc'], ['fine', 'tfi', 'fi'], ['dc', 'tdc', 'dc']], c = [];
     W.reps.forEach(function (r) { if (r.skip) return; var e = W.rev[r.id] || {};
-      KT.forEach(function (z) { var m = r[z[0]]; if (!m || m.page !== K || e[z[1]] !== undefined) return; if (z[0] === 'flag' && m.fy <= 0.3 && m.fx <= 0.3) return; if (z[0] === 'jf' && isDA(r)) return; if (z[0] === 'fine' && wFineRep(r)) return; if ((z[0] === 'sg' || z[0] === 'tc' || z[0] === 'fine' || z[0] === 'dc') && !isDA(r)) return; c.push({ r: r, kind: z[2], page: K, key: z[1], m: m }); }); });
+      KT.forEach(function (z) { var m = r[z[0]]; if (!m || m.page !== K || e[z[1]] !== undefined) return; if (z[0] === 'flag' && wFirstSys(m) && m.fx <= 0.3) return; if (z[0] === 'jf' && isDA(r)) return; if (z[0] === 'fine' && wFineRep(r)) return; if ((z[0] === 'sg' || z[0] === 'tc' || z[0] === 'fine' || z[0] === 'dc') && !isDA(r)) return; c.push({ r: r, kind: z[2], page: K, key: z[1], m: m }); }); });
     if (!c.length) return null; c.sort(function (a, b) { return wBefore(a.m, b.m) ? -1 : wBefore(b.m, a.m) ? 1 : 0; }); return c[0];
   }
   function wFineRep(d) {      // v744: the plain repeat whose arrow stands at the Fine of this D.C. / D.S. al Fine (same system, almost the same place)
@@ -5109,7 +5120,12 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (sk) { if (!(W.zf && W.zf.e && W.zf.e.p === K)) return false; return !zfAfter(W.zf.e, { p: K, x: sk.flag.fx, y: sk.flag.fy, f: null }); }      // the end pin stands before the start of the skipped part: not the Coda
       return true; } catch (x) { return false; }
   }
-  function wupdate() { if (W && W.btBusy) return; wupdate0(); try { wbtShow(); } catch (e) {} if (W && W.err) $('wstat').textContent = '⚠ ' + W.err; }       // an error stays on the screen (the microphone view rewrites the status line twice a second)
+  function wupdate() { if (W && W.btBusy) return; wupdate0(); try { wPressLog(); } catch (eP) {} try { wbtShow(); } catch (e) {} if (W && W.err) $('wstat').textContent = '⚠ ' + W.err; }       // an error stays on the screen (the microphone view rewrites the status line twice a second)
+  function wPressLog() {      // v757: what has been pressed so far, in order (so that a wrong order can be seen at once, and told to me)
+    var el = $('wpresslog'); if (!el || !W) return; var KN = { f: _t('旗'), a: _t('矢印'), j: _t('第1括弧'), sg: 'Segno', tc: 'to Coda', cd: 'Coda', fi: 'Fine', dc: 'D.C./D.S.' }, out = [];
+    (W.log || []).forEach(function (e) { if (!KN[e.k] || !e.id) return; var ri = -1; W.reps.forEach(function (r, i) { if (r.id === e.id) ri = i; }); if (ri < 0) return; var key = e.key || e.k, nth = /2$/.test(key) ? 2 : 1; out.push(_t('繰り返し') + (ri + 1) + ' ' + KN[e.k] + (nth === 2 ? ' ②' : '') + ' ' + wmmss(e.t)); });
+    el.textContent = out.length ? _t('押した順番：') + out.join(' → ') : '';
+  }
   function wupdate0() {
     if (!W) return; try { W.imgs.forEach(function (im, i) { wSysOf({ page: i + 1, fy: 0 }); }); } catch (eS0) {}
     var n = W.imgs.length, nT = wnT(), k = W.taps.length, p = wpage(), pend = wrepPending(), done = k >= nT && !pend, dn2 = done || (wNoTurn() && !pend), rr = wseq(); if (!pend && wpartK()) pend = wPartNext();      /* (v746: shown, but does not hold back "Fertig") */
