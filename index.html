@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v783</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v786</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1126,6 +1126,11 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var n = tw.length, c = {}, q; this.twin = tw; this.twCopies = c; this.twBase = new Float32Array(this.ref.R);
     for (q = 0; q < n; q++) if (tw[q] >= 0) (c[tw[q]] || (c[tw[q]] = [])).push(q);
   };
+  Aligner.prototype.nearWatch = function (f) {      /* v785 */
+    var w = this.watch, i, k; if (!w) return false;
+    for (i = 0; i < w.length; i++) for (k = 0; k < w[i].to.length; k++) if (Math.abs(f - w[i].to[k]) < 90) return true;
+    return false;
+  };
   Aligner.prototype.step = function (chroma, silent) {
     var T = this.T, b = this.b, R = this.ref.R;
     if (silent) this.silN = (this.silN || 0) + 1;
@@ -1601,7 +1606,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
               gs.cand = null; gs.sh = null;
             } else confU = Math.min(confU, 0.45);      /* while it is being checked the page is neither previewed nor turned, but the position shown stays the main tracker's */
           }
-        } else if (gs.anc && t - gs.anc.t < 2 && posF - gs.anc.f > JG_F) {
+        } else if (gs.anc && t - gs.anc.t < 2 && posF - gs.anc.f > JG_F && !this.al.nearWatch(posF)) {      /* (a jump to one of the places the repeat watch checks - the next ending, the start of the repeat - is expected, and is believed at once) */
           gs.cand = { f: posF, t0: t }; gs.n = 0; gs.mM = gs.sM = 0;
           gs.sh = new Aligner(this.ref, { startFrame: Math.max(0, Math.floor(gs.anc.f)), slip: 0 }); gs.sh.noFw = true;
           confU = Math.min(confU, 0.45);
@@ -2217,10 +2222,10 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       for (j = 0; j + 1 < cuts.length; j++) {
         var a = cuts[j], b = cuts[j + 1], mid = (a + b) / 2; k = 0; while (k < nB - 1 && S[k + 1] <= mid) k++;
         if (b - a < 0.25) { var pgK = p.bar_page[order[k]], haveK = false; pcs.forEach(function (q) { if (p.bar_page[order[q.k]] === pgK) haveK = true; }); if (haveK) continue; }      // a very short piece is left out - unless it is all there is of its page (the page must stay in the song)
-        pcs.push({ a: a, b: b, k: k, start: Math.abs(a - S[k]) < 0.06, after: j === 0 && si > 0 && segs[si - 1].r && segs[si - 1].r.tdc === undefined ? segs[si - 1].r : null, land: j === 0 && si > 0 ? segs[si - 1].land || null : null, afterJump: j === 0 && si > 0 && !!segs[si - 1].jump });
+        pcs.push({ si: si, a: a, b: b, k: k, start: Math.abs(a - S[k]) < 0.06, after: j === 0 && si > 0 && segs[si - 1].r && segs[si - 1].r.tdc === undefined ? segs[si - 1].r : null, land: j === 0 && si > 0 ? segs[si - 1].land || null : null, afterJump: j === 0 && si > 0 && !!segs[si - 1].jump });
       }
     });
-    var pcsOut = [], used = {}, labels = [], bp = {}, st = [], rects = {}, segText = [], fbA = [], RA = [], twinA = [], firstOf = {}, total = 0, sizes = p.sizes || [];
+    var segF = {}, pcsOut = [], used = {}, labels = [], bp = {}, st = [], rects = {}, segText = [], fbA = [], RA = [], twinA = [], firstOf = {}, total = 0, sizes = p.sizes || [];
     pcs.forEach(function (pc) {
       var j0 = Math.max(0, Math.ceil((pc.a - t0) / fs)), j1 = j0; while (j1 < T && t0 + j1 * fs < pc.b) j1++;
       if (j1 - j0 < 2) {                                                                                  // no frames: a piece far inside the recording that short is left out as before; a piece beyond the end of the recording (marks reach further than the recording does) is kept as a page WITHOUT reference (two silent frames, the technical minimum): the page stays in the song and can be turned to by hand, and it is never followed or turned by itself (a page whose reference holds no sound is not followed)
@@ -2238,6 +2243,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (pc.after) rects[lab] = flagRect(pc.after, sizes, pc.afterJump ? pc.after.arrow : null);                                                  // the bar the repeat returns to: the small preview shows it
       for (i = j0; i < j1; i++) { var t = t0 + i * fs; for (var c = 0; c < 12; c++) RA.push(R[i * 12 + c]); fbA.push(q + Math.min(0.999, Math.max(0, (t - pc.a) / (pc.b - pc.a))));
         if (firstOf[i] === undefined) { firstOf[i] = total + i - j0; twinA.push(-1); } else twinA.push(firstOf[i]); }      /* v777: twin = the first time the same music is in the reference (for a repeat copy) */
+      { var sfo = segF[pc.si] || (segF[pc.si] = { s: total }); sfo.e = total + (j1 - j0); }
       total += j1 - j0;
     });
     st.push(t0 + total * fs + fs);
@@ -2248,14 +2254,28 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       rp.items.forEach(function (r) {
         if (r.tdc !== undefined || r.skip || r.da || typeof r.tf !== 'number' || typeof r.ta !== 'number' || !(r.tf < r.ta)) return;
         var e1 = frOf(r.ta); if (!e1) return;
-        if (r.tj) {      /* first / second ending: while the player is anywhere in the first ending, the music can stop fitting because he has already gone back to the start (or straight on to the second ending) */
-          if (reps.indexOf(r) < 0 || typeof r.tj !== 'number') return;
-          var z0 = frOf(r.tj), e2 = frOf(r.ta, e1.m + 1); if (!z0 || !e2 || !(e1.f > z0.f)) return;
-          wch.push({ f0: z0.f, f1: e1.f, sp: 25, to: [e1.f + 1.5 / fs, e2.f + 0.5 / fs] }); return;
-        }
+        if (r.tj) return;      /* (endings: below) */
         if (reps.indexOf(r) >= 0) { var e2 = frOf(r.ta, e1.m + 1); if (e2 && e2.f > e1.f + 5) wch.push({ f0: e1.f, to: [e2.f + 0.3 / fs] }); }
         else if (typeof r.ta2 === 'number') { var e3 = frOf(r.ta2); if (e3 && e3.f > e1.f + 5) wch.push({ f0: e1.f, to: [e3.f + 0.5 / fs] }); }
         else { var e4 = frOf(r.tf); if (e4) wch.push({ f0: e1.f, to: [e4.f + 0.3 / fs] }); }
+      });
+      /* v784: repeats with endings (1st, 2nd, 3rd ... ending: every ending is an item of its own, chained by chainFrom). At the end of an ending the player can go back to the start of the repeat, or on to ANY later ending (or past the last one): when the music stops fitting in the zone of an ending, all of these places are checked at once. If the repeat is switched off (the reference goes straight on), the place to check is the start of the repeat (the player went back after the first ending). */
+      var rootOf = function (r) { var q = r, g = 0, nx; while (q && q.chainFrom && g++ < 30) { nx = null; rp.items.forEach(function (x) { if (x.id === q.chainFrom) nx = x; }); if (!nx) break; q = nx; } return q ? q.id : r.id; };
+      var segFr = function (i, t) { var sf = segF[i]; return sf ? sf.s + (t - segs[i].a) / fs : null; };
+      segs.forEach(function (sg, i) {
+        var r = sg.r, sf = segF[i]; if (!r || !r.tj || r.tdc !== undefined || r.skip || r.da || !sf || typeof r.tf !== 'number') return;
+        if (!off[r.id] && !sg.jump && Math.abs(sg.b - r.ta) < 1e-6) {      /* the ending itself: a .. ta */
+          var gid = rootOf(r), to = [], z0 = sf.e - 10 / fs, jj, sj, ret = true;
+          if (typeof r.tj === 'number' && r.tj >= sg.a && r.tj < sg.b && sg.b - r.tj <= 40) z0 = segFr(i, r.tj); z0 = Math.max(sf.s, z0);
+          for (jj = i + 1; jj < segs.length; jj++) { sj = segs[jj]; if (!segF[jj]) continue;
+            if (ret) { to.push(segF[jj].s + 1.5 / fs); ret = false; if (sj.jump) { if (!(sj.r && rootOf(sj.r) === gid)) break; continue; } }
+            if (sj.r && rootOf(sj.r) === gid) { if (!sj.jump) to.push(segF[jj].s + 0.5 / fs); }
+            else { to.push(segF[jj].s + 0.5 / fs); break; } }
+          if (to.length) wch.push({ f0: z0, f1: sf.e, sp: 25, to: to });
+        } else if (off[r.id] && sg.jump && Math.abs(sg.b - r.tj) < 1e-6) {      /* repeat switched off: the reference goes from the end of the passage straight on past the ending(s); the player may have played the ending and gone back */
+          var ft = frOf(r.tf, 0); if (!ft) return; var el = (typeof r.ta === 'number' ? r.ta - r.tj : 8) / fs;
+          wch.push({ f0: sf.e - 3 / fs, f1: sf.e + el + 6 / fs, sp: 25, to: [ft.f + 1.5 / fs] });
+        }
       });
     } catch (eWc) { wch = []; }
     var o = Object.assign({}, p); o.watch = wch; o.twin = Int32Array.from(twinA);
@@ -4624,6 +4644,9 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
           if (r.tdc !== undefined ? !daOrderOK(r, r) : (!(r.ta - r.tf > (r.skip ? 0.1 : 1)) || (r.tj !== undefined && !(r.tf < r.tj && r.tj < r.ta)))) throw new Error(_t('繰り返しの旗と矢印の順番が合いません') + ' [tf=' + (+r.tf).toFixed(1) + ' tj=' + (r.tj === undefined ? '-' : (+r.tj).toFixed(1)) + ' ta=' + (+r.ta).toFixed(1) + ']');
         });
         if (items.length) p.rep = { items: items, fs: p.rep ? p.rep.fs : FS, t0: p.rep ? p.rep.t0 : T0, bl: p.rep ? p.rep.bl : (p.bar_frames || 100) * FS }; else delete p.rep;
+        if (p.repMarks) {      /* v786: a song made without a recording keeps its repeat marks here (the marks screen opens from them when there is no p.rep). A mark that was deleted must be deleted here too, otherwise it came back as soon as the last repeat was gone */
+          if (W.reps.length) p.repMarks = W.reps.map(function (r) { return { id: r.id, color: r.color, skip: r.skip, flag: r.flag, arrow: r.arrow, jf: r.jf, en: r.en, chainFrom: r.chainFrom, recOnce: r.recOnce, dsRep: r.dsRep, dc: r.dc, fine: r.fine, da: r.da, sg: r.sg, tc: r.tc, cd: r.cd }; }); else delete p.repMarks;
+        }
         var id = W.redoId, oldT = p.title, newT = $('wtitle').value.trim() || oldT, n = p.order.length;
         if (newT !== oldT) {                                   // a new name: the handwriting, view and so on are kept under the name, so they are moved to it
           ['ink:', 'view:', 'padj:', 'geo:'].forEach(function (pf) { store.getKey(pf + oldT + ':' + n, function (v) { if (v) { store.putKey(pf + newT + ':' + n, v); store.delKey(pf + oldT + ':' + n); } }); }); store.delKey('mode:' + oldT + ':' + (p.nkey || n));
