@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v790</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v795</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -892,7 +892,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   'use strict';
 
   var RELOC = false;      /* (a setting, off at first: after a stop the follower looks for the player everywhere, also far back; never in concert mode) */
-  var JG_F = 100, JG_S = 3, FW_W = 32, FW_LOW = 0.6, FW_N = 10, FW_AHEAD = 280, FW_MIN = 0.6, FW_GAP = 0.2, FW_LAM = 0.4, FW_CD = 65, TW_LAG = 200, REP_LOW = 0.6, REP_N = 10, REP_NEAR = 60, REP_SPREAD = 7, REP_LAM = 0.4, REP_CD = 65;      /* v774: repeat watch: a sim below REP_LOW for REP_N frames (about 0.5 s) within REP_NEAR frames (2.8 s) of a repeat sign */
+  var BW_LOW = 0.7, BW_N = 65, BW_BACK = 280, BW_MIN = 0.75, BW_GAP = 0.3, BW_LAM = 0.4, BW_CD = 65, MC_LOW = 0.3, MC_CAP = 0.6, JG_C = 0.5, JG_F = 100, JG_S = 3, FW_W = 32, FW_LOW = 0.6, FW_N = 10, FW_AHEAD = 280, FW_MIN = 0.6, FW_GAP = 0.2, FW_LAM = 0.4, FW_CD = 65, TW_LAG = 200, REP_LOW = 0.6, REP_N = 10, REP_NEAR = 60, REP_SPREAD = 7, REP_LAM = 0.4, REP_CD = 65;      /* v774: repeat watch: a sim below REP_LOW for REP_N frames (about 0.5 s) within REP_NEAR frames (2.8 s) of a repeat sign */
   var REF_SR = 22050, REF_NFFT = 4096, REF_HOP = 1024, RELOC_N = Math.ceil(3 / (1024 / 22050));      /* v753: finding the place again only after a stop of 3 seconds or more (a rest of a second is part of the music) */     // the reference chroma was made with these
 
   /* ------------------------------------------------------------ FFT (radix 2, real input) */
@@ -980,6 +980,9 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     this.peak = Math.max(this.peak * 0.9995, rms);
     // if playing began at once, the first frames were not room noise and the floor is far too high: when the level stays under half of it for ~0.5 s (a rest, a decay), that is the real noise level
     if (rms < 0.6 * this.floor) { this.low++; this.lowSum += rms; if (this.low >= 20) { this.floor = Math.max(this.lowSum / this.low, 1e-5); this.low = 0; this.lowSum = 0; } } else { this.low = 0; this.lowSum = 0; }
+    // v792: a floor that is far too low (kept from an earlier session, or sunk in a very quiet moment, and it can only sink) would count the room's noise as playing: the follower then ran ahead on noise. When nothing louder has been heard yet and the level has stayed about the same for a while, that level is the noise (this is done once, at the start).
+    var rg = this.ring || (this.ring = []); rg.push(rms); if (rg.length > 64) rg.shift();
+    if (rg.length === 64 && !this.floorUp && rms >= 2 * this.floor) { var sr = rg.slice().sort(function (a, b) { return a - b; }), md = sr[32], p8 = sr[51]; if (md >= 2 * this.floor && p8 < 2.2 * md && this.peak < 4 * p8) { this.floor = md; this.low = 0; this.lowSum = 0; this.floorUp = (this.floorUp || 0) + 1; } }
     return rms < Math.max(2 * this.floor, 0.04 * this.peak);
   };
 
@@ -1195,6 +1198,17 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
           if (bf >= 0 && bs > FW_MIN && bs > s0 + FW_GAP) {
             var mm2 = new Float64Array(T), ms2 = 0, kq2; for (kq2 = -24; kq2 <= 24; kq2++) if (bf + kq2 >= 0 && bf + kq2 < T) { var e2 = Math.exp(-0.5 * (kq2 / 8) * (kq2 / 8)); mm2[bf + kq2] += e2; ms2 += e2; }
             for (var iy = 0; iy < T; iy++) b[iy] = (1 - FW_LAM) * b[iy] + FW_LAM * mm2[iy] / ms2; this.fwFired = (this.fwFired || 0) + 1; this.fwCd = FW_CD; this.fwLow = 0; }
+        }
+        /* v795: the same the other way round: when the notes have fitted less than BW_LOW on average over the last BW_N frames, the place may be too far ahead: the last BW_BACK frames of the reference are searched for a place that fits the last 1.5 seconds clearly better, and a part of the belief is put there */
+        var bq = this.bwQ || (this.bwQ = []); bq.push(s); if (bq.length > BW_N) bq.shift(); this.bwCd = Math.max(0, (this.bwCd || 0) - 1);
+        var bwM = 0; if (bq.length === BW_N) { for (var bi = 0; bi < BW_N; bi++) bwM += bq[bi]; bwM /= BW_N; }
+        if (bq.length === BW_N && bwM < BW_LOW && !this.bwCd && ah.length === FW_W) {
+          var scB = function (f) { var a3 = 0, kk3, p4; if (f - FW_W < 0) return -1; for (kk3 = 0; kk3 < FW_W; kk3++) { var ro2 = (f - FW_W + 1 + kk3) * 12, ar2 = ah[kk3], dd2 = 0; for (p4 = 0; p4 < 12; p4++) dd2 += R[ro2 + p4] * ar2[p4]; a3 += dd2; } return a3 / FW_W; };
+          var s1 = scB(j), bf3 = -1, bs3 = -9, fq3;
+          for (fq3 = j - 4; fq3 > Math.max(FW_W, j - BW_BACK); fq3 -= 2) { var sq3 = scB(fq3); if (sq3 > bs3) { bs3 = sq3; bf3 = fq3; } }
+          if (bf3 >= 0 && bs3 > BW_MIN && bs3 > s1 + BW_GAP) {
+            var mm3 = new Float64Array(T), ms3 = 0, kq3; for (kq3 = -24; kq3 <= 24; kq3++) if (bf3 + kq3 >= 0 && bf3 + kq3 < T) { var e3 = Math.exp(-0.5 * (kq3 / 8) * (kq3 / 8)); mm3[bf3 + kq3] += e3; ms3 += e3; }
+            for (var iw = 0; iw < T; iw++) b[iw] = (1 - BW_LAM) * b[iw] + BW_LAM * mm3[iw] / ms3; this.bwFired = (this.bwFired || 0) + 1; this.bwCd = BW_CD; bq.length = 0; }
         }
       }
       this.hist.push(pos); if (this.hist.length > 24) this.hist.shift();
@@ -1615,13 +1629,14 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
           gs.sh = new Aligner(this.ref, { startFrame: Math.max(0, Math.floor(gs.anc.f)), slip: 0 }); gs.sh.noFw = true;
           bars = this.ref.barsAt(gs.anc.f); confU = Math.min(confU, 0.45);      /* (the first frame already shows the place held before the jump) */
         }
-        if (!gs.cand && this.al.conf >= 0.7) gs.anc = { f: posF, t: t };
+        if (!gs.cand && this.al.conf >= JG_C) gs.anc = { f: posF, t: t };
       }
       if (!jg.cand && this.al.conf >= 0.7) jg.anc = { bars: bars, t: t };
+      if (!silent) { this.mE = this.mE === undefined ? this.al.match : 0.97 * this.mE + 0.03 * this.al.match; if (this.mE < MC_LOW) { confU = Math.min(confU, MC_CAP); this.mcN = (this.mcN || 0) + 1; } }      /* v794: the sureness cannot be higher than the sound allows: when the notes have not fitted for a while (the average over about 1 s of the fit), the place is only a guess that the movement of the music made, and the sureness is capped */
       var bps = this.al.r / this.ref.barSeconds(bars), posNow = silent ? bars : bars + bps * this.latency;
       var res = this.turner.update(t, posNow, bps, confU, silent, this.al.match, frames[f].rms);
       this.trace.push([t, bars, confU, silent ? 1 : 0, this.al.match, rawBars]); if (this.trace.length > 200000) this.trace.shift();
-      this.last = { pos: posNow, conf: this.al.conf, match: this.al.match, silent: silent, t: t, rms: frames[f].rms };
+      this.last = { pos: posNow, conf: this.al.conf, cu: confU, match: this.al.match, silent: silent, t: t, rms: frames[f].rms };
       if (res) { var ev = { t: t, kind: res, pos: posNow, page: res === 'preview' ? this.turner.runs[this.turner.disp + 1][2] : this.turner.displayedPage() }; out.push(ev); if (this.onEvent) this.onEvent(ev); }
     }
     return out;
@@ -2843,6 +2858,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     if (pbN > 0) tr0 = Math.max(tr0, tT - 10);      // however many bars were chosen, the curl starts at most 10 s (reference time) before the turn: a page made of only a few long sections would otherwise curl at its very beginning
     var key = disp + ':' + rn[2];
     if (tnow < tr0 - (peelKey === key ? 0.3 * (tT - tr0) : 0) || !(pbN > 0)) { peelKey = ''; setPeel(null); return; }      /* v787: a corner that is already out goes back only when the place is clearly (0.3 of the way) behind where it began: a small step back of the tracker no longer makes it come and go */
+    if (peelKey !== key && (pager.last.cu === undefined ? 1 : pager.last.cu) < 0.5) { setPeel(null); return; }      /* v791: a corner comes out only when the follower is sure of the place (while a jump is being checked, or right after the sound came back, it is not: the corner appeared and went away again) */
     if (peelKey !== key) { peelKey = key; peelMs = performance.now(); }
     var q2 = Math.min(1, (performance.now() - peelMs) / 500), e2 = q2 * q2 * (3 - 2 * q2);                // one smooth unfold, then it waits
     if (e2 > 0) setPeel({ np: rn[2], lab: pkg.order[rn[0]], sc: e2, pg: r[2] });
