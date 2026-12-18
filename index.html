@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v789</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v790</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -2831,7 +2831,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     var r = tu.runs[disp], rn = tu.runs[disp + 1]; if (r[2] === rn[2] || shownPage !== r[2]) { setPeel(null); return; }
     if (twoUpOn && (twoMode === 'follow' || !playedRight() || rn[2] % 2 !== 1)) { setPeel(null); return; }      // two pages: only the right page ends in a turn (the next spread starts on the left); from the left page the right one is already there
     var bs = getRef().barStart, pos = pager.last.pos || 0, k = Math.min(Math.max(Math.floor(pos), 0), pkg.order.length - 1); var slowT = null; if (tu.slow) { if (!tu.dr || !tu.onset) { setPeel(null); return; } slowT = tu.dr.aRt + tu.dr.pace * (tu.dr.tp - tu.dr.aTp); } if (slowT !== null && tu.smoothOk && tu.runOf[k] === disp) { var tt0 = bs[k] + (pos - k) * (bs[k + 1] - bs[k]); if (tt0 > slowT) slowT = tt0; }      // the tracker has been moving steadily on this page (the turn believes it too): the curl may not lag behind it      // slow mode: the place the follower reports jumps between look-alike places, so the curl follows the same clock as the turn itself
-    if (slowT === null && tu.runOf[k] !== disp) { peelKey = ''; setPeel(null); return; }       // after a page was moved by hand the follower may still be somewhere else: no curl until it is on the page that is shown
+    if (slowT === null && tu.runOf[k] !== disp) { if (tu.runOf[k] === disp + 1 && peelKey === disp + ':' + rn[2] && peel) return; peelKey = ''; setPeel(null); return; }      /* v790: the place has already crossed into the next page while the corner is out, and the turn itself comes a moment later (it needs 0.4 s of evidence there): the corner stays as it is, so that the turn is a turn of the corner and not a sudden change of page */       // after a page was moved by hand the follower may still be somewhere else: no curl until it is on the page that is shown
     var tnow = slowT !== null ? slowT : bs[k] + (pos - k) * (bs[k + 1] - bs[k]);
     var last = r[1], tT = bs[last] + tu.frac * (bs[last + 1] - bs[last]), tB = bs[last + 1], tA = bs[r[0]], f0 = 0.8, nS = 0;
     try { if (!mapCache[shownPage]) mapCache[shownPage] = Song.inkMap(imgs[shownPage - 1]); var q = mapCache[shownPage].last && mapCache[shownPage].last(); if (q) { f0 = q.f0; nS = q.n || 0; } } catch (e) {}
