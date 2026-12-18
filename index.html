@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v786</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v788</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -1428,7 +1428,8 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
       if (cur0 === this.disp && pos >= lbN && pos < lbN + 1 && !silent && conf >= 0.55) this.inLastS = (this.inLastS || 0) + this.dt; else this.inLastS = 0;      // how long the tracker has been in the last bar without a break: a single frame (a spike) must not turn the page, and a place without any confirmation (the tracker's match is poor) has to stay in the last bar for 0.6 s first
       if (this.barStart && !this.late && cur0 === this.disp && this.disp < this.runs.length - 1 && pos >= lbN && pos < lbN + 1 && !silent && conf >= 0.55 && this.nearF >= 0 && t - this.nearF >= 1.0 && this.inLastS >= (this.stable < 0.3 ? 0.6 : 0.15) && (!this.slow || this._drOk())) {      // the same time rule with weaker evidence (the tracker has been in the last bars for 1 s already, 0.55 sure)
         var kb2 = Math.floor(pos), rr2 = bps * (this._sec(kb2 + 1) - this._sec(kb2)); if ((this._sec(lbN + 1) - this._sec(pos)) / Math.max(rr2, 0.25) <= this.endLeadS && (bps * this.shortBarS >= 1 || (this.pinPos !== undefined && this.pinPos >= lbN && this.pinPos < lbN + 1))) return this._turn(t, 'turn', this.disp + 1, pos); }      // v723: the 1.5 s before the end rule is only for VERY SHORT last bars (a bar of the player's pace lasts 1/bps seconds, so short = bps * 2 s >= 1); a start flag set in the last bar keeps the old rule, so the first turn after such a start still comes early); a long last bar is turned at the usual place (frac)
-      if (cur0 === this.disp + 1 && this.disp < this.runs.length - 1 && pos < this.runs[cur0][0] + 1.5 && !silent && conf >= 0.55 && (!this.slow || (jumpOk && this._drOk())) && t - (this.nearT === undefined ? -99 : this.nearT) <= 6) { this.crossS = (this.crossS || 0) + this.dt; if (this.crossS >= 0.4) return this._turn(t, 'turn', cur0, pos); }
+      var jnR = cur0 === this.disp + 1 && this.runs[cur0] && this.runs[cur0][2] !== this.runs[this.disp][2] + 1;      /* v787: the order of the score itself jumps here (a repeat goes back to its start): the player may play the ending for a long time first, so only 'has been near the end of this page' counts (no time limit), and the sure place may be a little less sure */
+      if (cur0 === this.disp + 1 && this.disp < this.runs.length - 1 && pos < this.runs[cur0][0] + 1.5 && !silent && conf >= (jnR ? 0.5 : 0.55) && (!this.slow || (jumpOk && this._drOk())) && (jnR ? (this.nearT !== undefined && this.nearT > -90) : t - (this.nearT === undefined ? -99 : this.nearT) <= 6)) { this.crossS = (this.crossS || 0) + this.dt; if (this.crossS >= 0.4) return this._turn(t, 'turn', cur0, pos); }
       else if (cur0 <= this.disp) this.crossS = Math.max(0, (this.crossS || 0) - 0.5 * this.dt); }
     if (cur0 > this.disp && !silent && conf >= (cur0 - this.disp <= 2 ? 0.2 : 0.5) && (!this.slow || this._drOk())) {      // slowly: a tracker that sits on a later page (look-alike place, wrong notes) is believed only once the clock agrees that the page is nearly played
       var farA = cur0 - this.disp > 1;      // v718: only sound that fits the music counts (match >= 0.7), the place must be MOVING while it counts (not standing on one spot), and a page the player turned by hand is not left for a far page
@@ -1604,12 +1605,15 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
               var shM2 = gs.sM / Math.max(1, gs.n), mnM2 = gs.mM / Math.max(1, gs.n);
               if (gs.sh.conf >= 0.3 && (shM2 >= 0.35 || shM2 >= mnM2 - 0.1)) { gs.sh.slip = this.al.slip; gs.sh.noFw = false; gs.sh.watch = this.al.watch; gs.sh.twin = this.al.twin; gs.sh.twCopies = this.al.twCopies; gs.sh.twBase = this.al.twBase; gs.sh.twQ = this.al.twQ; this.al = gs.sh; posF = shP; bars = this.ref.barsAt(posF); rawBars = bars; confU = this.al.conf; this.jgDropped = (this.jgDropped || 0) + 1; }
               gs.cand = null; gs.sh = null;
-            } else confU = Math.min(confU, 0.45);      /* while it is being checked the page is neither previewed nor turned, but the position shown stays the main tracker's */
+            } else {      /* v787: while it is being checked, the place shown is the one the checking tracker follows as long as that place still explains the sound (the same test as the final one): the jumped place is not shown (it made the page corner come and go). When the old place does not explain the sound, the main tracker's place stays shown (a real jump), with the page neither previewed nor turned */
+              var shA = gs.sM / Math.max(1, gs.n), mnA = gs.mM / Math.max(1, gs.n), exA = gs.n < 8 || (gs.sh.conf >= 0.3 && (shA >= 0.35 || shA >= mnA - 0.1));
+              if (exA) { bars = this.ref.barsAt(shP); confU = Math.min(gs.sh.conf, gs.n < 8 ? 0.6 : 1); } else confU = Math.min(confU, 0.45);
+            }
           }
         } else if (gs.anc && t - gs.anc.t < 2 && posF - gs.anc.f > JG_F && !this.al.nearWatch(posF)) {      /* (a jump to one of the places the repeat watch checks - the next ending, the start of the repeat - is expected, and is believed at once) */
           gs.cand = { f: posF, t0: t }; gs.n = 0; gs.mM = gs.sM = 0;
           gs.sh = new Aligner(this.ref, { startFrame: Math.max(0, Math.floor(gs.anc.f)), slip: 0 }); gs.sh.noFw = true;
-          confU = Math.min(confU, 0.45);
+          bars = this.ref.barsAt(gs.anc.f); confU = Math.min(confU, 0.45);      /* (the first frame already shows the place held before the jump) */
         }
         if (!gs.cand && this.al.conf >= 0.7) gs.anc = { f: posF, t: t };
       }
@@ -2838,7 +2842,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
     tr0 = Math.max(tA, Math.min(tr0, tT - 1.2));
     if (pbN > 0) tr0 = Math.max(tr0, tT - 10);      // however many bars were chosen, the curl starts at most 10 s (reference time) before the turn: a page made of only a few long sections would otherwise curl at its very beginning
     var key = disp + ':' + rn[2];
-    if (tnow < tr0 || !(pbN > 0)) { peelKey = ''; setPeel(null); return; }
+    if (tnow < tr0 - (peelKey === key ? 0.3 * (tT - tr0) : 0) || !(pbN > 0)) { peelKey = ''; setPeel(null); return; }      /* v787: a corner that is already out goes back only when the place is clearly (0.3 of the way) behind where it began: a small step back of the tracker no longer makes it come and go */
     if (peelKey !== key) { peelKey = key; peelMs = performance.now(); }
     var q2 = Math.min(1, (performance.now() - peelMs) / 500), e2 = q2 * q2 * (3 - 2 * q2);                // one smooth unfold, then it waits
     if (e2 > 0) setPeel({ np: rn[2], lab: pkg.order[rn[0]], sc: e2, pg: r[2] });
