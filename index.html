@@ -339,7 +339,7 @@
 <script>try { if (/[?&]fresh=/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e2) {} }      /* the address goes back to the plain one at once: else iOS opens the app at "?fresh=…" again and again */ } catch (e) {}</script>
 <script>setTimeout(function () { var l = document.getElementById('launch'); if (l) l.className = 'off'; }, 5500);</script>
 <header>
-  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v781</span><span style="flex:1"></span>
+  <h1 id="title">pagic</h1><span id="pg" style="flex:none;color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap">p.–</span><span id="hint" aria-live="off"></span><span id="ver" style="color:var(--dim);font-size:11px">v783</span><span style="flex:1"></span>
   <span id="snd" style="flex:none;min-width:15ch;text-align:right;font-size:13px;color:var(--dim);white-space:nowrap"></span>
   <div class="readout" aria-live="off"><b id="bar" style="display:none">–</b></div>
   <button id="prepbtn" type="button">本番モード</button>
@@ -892,7 +892,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
   'use strict';
 
   var RELOC = false;      /* (a setting, off at first: after a stop the follower looks for the player everywhere, also far back; never in concert mode) */
-  var FW_W = 32, FW_LOW = 0.6, FW_N = 10, FW_AHEAD = 280, FW_MIN = 0.6, FW_GAP = 0.2, FW_LAM = 0.4, FW_CD = 65, TW_LAG = 200, REP_LOW = 0.6, REP_N = 10, REP_NEAR = 60, REP_SPREAD = 7, REP_LAM = 0.4, REP_CD = 65;      /* v774: repeat watch: a sim below REP_LOW for REP_N frames (about 0.5 s) within REP_NEAR frames (2.8 s) of a repeat sign */
+  var JG_F = 100, JG_S = 3, FW_W = 32, FW_LOW = 0.6, FW_N = 10, FW_AHEAD = 280, FW_MIN = 0.6, FW_GAP = 0.2, FW_LAM = 0.4, FW_CD = 65, TW_LAG = 200, REP_LOW = 0.6, REP_N = 10, REP_NEAR = 60, REP_SPREAD = 7, REP_LAM = 0.4, REP_CD = 65;      /* v774: repeat watch: a sim below REP_LOW for REP_N frames (about 0.5 s) within REP_NEAR frames (2.8 s) of a repeat sign */
   var REF_SR = 22050, REF_NFFT = 4096, REF_HOP = 1024, RELOC_N = Math.ceil(3 / (1024 / 22050));      /* v753: finding the place again only after a stop of 3 seconds or more (a rest of a second is part of the music) */     // the reference chroma was made with these
 
   /* ------------------------------------------------------------ FFT (radix 2, real input) */
@@ -1180,7 +1180,7 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
           for (var wi = 0; wi < this.watch.length; wi++) { var w = this.watch[wi]; if (j < w.f0 - REP_NEAR || j > (w.f1 || w.f0) + REP_NEAR) continue;
             var mm = new Float64Array(T), ms = 0, wk, g, kq; for (wk = 0; wk < w.to.length; wk++) { g = Math.round(w.to[wk]); for (kq = -(w.sp || REP_SPREAD) * 3; kq <= (w.sp || REP_SPREAD) * 3; kq++) if (g + kq >= 0 && g + kq < T) { var ev = Math.exp(-0.5 * (kq / (w.sp || REP_SPREAD)) * (kq / (w.sp || REP_SPREAD))); mm[g + kq] += ev; ms += ev; } }
             if (ms > 0) { for (var iz = 0; iz < T; iz++) b[iz] = (1 - REP_LAM) * b[iz] + REP_LAM * mm[iz] / ms; this.wcd = REP_CD; this.lowN = 0; this.wfired = (this.wfired || 0) + 1; break; } } } }
-      {      /* v779: the player runs ahead of the music (rolls on, skips a bar): when the notes have not fitted for a while, the next seconds of the reference are searched at once for a place that fits the last 1.5 seconds clearly better; a part of the belief is put there and the next notes decide */
+      if (!this.noFw) {      /* v779: the player runs ahead of the music (rolls on, skips a bar): when the notes have not fitted for a while, the next seconds of the reference are searched at once for a place that fits the last 1.5 seconds clearly better; a part of the belief is put there and the next notes decide */
         var ah = this.ah || (this.ah = []); ah.push(Float32Array.from(chroma)); if (ah.length > FW_W) ah.shift();
         this.fwLow = s < FW_LOW ? (this.fwLow || 0) + 1 : 0; this.fwCd = Math.max(0, (this.fwCd || 0) - 1);
         if (this.fwLow >= FW_N && !this.fwCd && ah.length === FW_W) {
@@ -1587,6 +1587,26 @@ Object.assign(D, {"このページの書き込みを、画像にまとめる": [
         jg.cand = { bars: bars, t0: t }; jg.n = 0; jg.mM = jg.sM = 0;
         jg.sh = new MultiAligner(this.ref, Object.assign({ startFrame: Math.max(0, Math.floor(this.ref.frameOfBar(jg.anc.bars))), slip: 0 }, this.alignerOpts || {}));
         bars = jg.anc.bars; confU = Math.min(confU, 0.45);
+      }
+      if (!multi && this.al instanceof Aligner) {      /* v782: the same check for the single-tempo tracker, but in frames of the reference (a page's main part is one long 'bar': a jump of 10 seconds inside it is not a jump of bars). A sudden jump more than JG_F frames ahead from a place that was followed with confidence is not believed at once: a second tracker that cannot jump keeps following the old place, and if the old place still explains the sound about as well, the jump is dropped. (Red and yellow bars that look alike, in a page that has them twice.) */
+        var gs = this.jgS || (this.jgS = { anc: null, cand: null, sh: null });
+        if (gs.cand) {
+          var shP = gs.sh.step(frames[f].chroma, silent); gs.n++; gs.mM += this.al.match; gs.sM += gs.sh.match;
+          if (posF < gs.cand.f - 40) { gs.cand = null; gs.sh = null; }
+          else {
+            if (Math.abs(posF - gs.cand.f) > JG_F) { gs.cand.f = posF; gs.cand.t0 = t; gs.n = 0; gs.mM = gs.sM = 0; } else gs.cand.f = posF;
+            if (t - gs.cand.t0 >= JG_S) {
+              var shM2 = gs.sM / Math.max(1, gs.n), mnM2 = gs.mM / Math.max(1, gs.n);
+              if (gs.sh.conf >= 0.3 && (shM2 >= 0.35 || shM2 >= mnM2 - 0.1)) { gs.sh.slip = this.al.slip; gs.sh.noFw = false; gs.sh.watch = this.al.watch; gs.sh.twin = this.al.twin; gs.sh.twCopies = this.al.twCopies; gs.sh.twBase = this.al.twBase; gs.sh.twQ = this.al.twQ; this.al = gs.sh; posF = shP; bars = this.ref.barsAt(posF); rawBars = bars; confU = this.al.conf; this.jgDropped = (this.jgDropped || 0) + 1; }
+              gs.cand = null; gs.sh = null;
+            } else confU = Math.min(confU, 0.45);      /* while it is being checked the page is neither previewed nor turned, but the position shown stays the main tracker's */
+          }
+        } else if (gs.anc && t - gs.anc.t < 2 && posF - gs.anc.f > JG_F) {
+          gs.cand = { f: posF, t0: t }; gs.n = 0; gs.mM = gs.sM = 0;
+          gs.sh = new Aligner(this.ref, { startFrame: Math.max(0, Math.floor(gs.anc.f)), slip: 0 }); gs.sh.noFw = true;
+          confU = Math.min(confU, 0.45);
+        }
+        if (!gs.cand && this.al.conf >= 0.7) gs.anc = { f: posF, t: t };
       }
       if (!jg.cand && this.al.conf >= 0.7) jg.anc = { bars: bars, t: t };
       var bps = this.al.r / this.ref.barSeconds(bars), posNow = silent ? bars : bars + bps * this.latency;
